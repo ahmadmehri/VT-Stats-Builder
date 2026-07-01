@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VT Stats Builder — add live statistics to a 3DVista tour</title>
+<style>
+  :root{--bg:#0b1220;--panel:#0f172a;--card:#111c30;--bd:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+  header h1{margin:0 0 4px;font-size:26px}
+  header p{margin:0;color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-top:18px}
+  .card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .card .hint{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+  .step{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#04121f;font-weight:700;font-size:12px;align-items:center;justify-content:center}
+  #drop{border:2px dashed var(--bd);border-radius:12px;padding:34px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+  #drop.hover{border-color:var(--acc);background:rgba(56,189,248,.06);color:var(--fg)}
+  #drop b{color:var(--fg)}
+  .loaded{display:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:#ef4444}
+  label{display:block;margin:12px 0 4px;font-weight:600}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:180px}
+  input[type=text],input[type=url],input[type=password],select{width:100%;padding:9px;border-radius:9px;border:1px solid var(--bd);background:#0b1220;color:var(--fg)}
+  input[type=color]{width:46px;height:38px;border:1px solid var(--bd);border-radius:9px;background:#0b1220;padding:2px}
+  .chk{display:flex;align-items:center;gap:8px;font-weight:500;margin:6px 0}
+  .chk input{width:16px;height:16px}
+  .seg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-top:6px}
+  .seg button{padding:8px 16px;background:#0b1220;color:var(--fg);border:0;cursor:pointer}
+  .seg button.on{background:var(--acc);color:#04121f;font-weight:700}
+  .btn{display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--bd);background:#1e293b;color:var(--fg);cursor:pointer;font-size:14px}
+  .btn.acc{background:var(--acc);color:#04121f;border-color:var(--acc);font-weight:700}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#0b1220;border:1px solid var(--bd);color:var(--mut);font-size:12px;margin:2px 4px 2px 0}
+  pre{background:#070d18;border:1px solid var(--bd);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-height:280px}
+  .muted{color:var(--mut)} details{margin-top:8px} summary{cursor:pointer;color:var(--acc)}
+  .hidden{display:none}
+  .codewrap{position:relative}.copybtn{position:absolute;top:8px;right:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  .outbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .badge{font-size:11px;color:var(--mut)}
+  .rb-logo{background:url('data:image/jpeg;base64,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') center/cover no-repeat;border-radius:10px;flex:0 0 auto;border:1px solid var(--bd);}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand .rb-logo{width:46px;height:46px;}
+  .by-line{font-size:12.5px;color:var(--mut);margin-top:3px;}
+  .by-line a{color:var(--acc);text-decoration:none;font-weight:600;}
+  .by-line a:hover{text-decoration:underline;}
+  .yt-btn{display:inline-flex;align-items:center;gap:8px;background:#ff0000;color:#fff;border:0;border-radius:9px;padding:9px 16px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;}
+  .yt-btn:hover{background:#d90000;}
+  .yt-btn svg{width:20px;height:20px;fill:#fff;}
+  .promo{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:26px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;}
+  .promo .rb-logo{width:60px;height:60px;}
+  .promo-txt{flex:1;min-width:180px;}
+  .promo-txt h4{margin:0 0 3px;font-size:15px;}
+  .promo-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <a class="rb-logo" href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener" title="RockBench on YouTube"></a>
+      <div>
+        <h1>📊 VT Stats Builder</h1>
+        <p>Add a live‑statistics widget to any published 3DVista virtual tour — in a few clicks.</p>
+        <div class="by-line">by <a href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener">RockBench</a> · VT/VR, AI &amp; 3D Geo-engineering tutorials on YouTube</div>
+      </div>
+    </div>
+  </header>
+
+  <details style="margin-top:14px">
+    <summary style="font-size:13px;font-weight:600">? How to use</summary>
+    <ol style="margin:10px 0 0 18px;padding:0;color:var(--mut);font-size:13px;line-height:1.8">
+      <li><b style="color:var(--fg)">Load your tour</b> — Drag your published 3DVista folder onto the drop zone, or click to browse. The folder must contain <code>index.htm</code>.</li>
+      <li><b style="color:var(--fg)">Set a password</b> — Protects the full owner panel (visits, devices, referrers, comments, export, backup). Leave blank to skip — anyone who opens the widget will be able to access owner stats.</li>
+      <li><b style="color:var(--fg)">Choose what visitors see</b> — Tick which stats are public: online count, total visits, per-scene views. Like/dislike buttons and a short comment box are always shown to visitors; only the owner can read the submitted comments.</li>
+      <li><b style="color:var(--fg)">Appearance &amp; language</b> — Pick widget position, theme, accent colour, and start state. Open <b>Language &amp; Labels</b> to translate every button and message, and enable RTL layout for Arabic, Persian, Hebrew, etc.</li>
+      <li><b style="color:var(--fg)">Generate</b> — Click "Generate statistics files" and download all three files: <code>statrec.js</code>, patched <code>index.htm</code>, and <code>stats.php</code>.</li>
+      <li><b style="color:var(--fg)">Upload to your server</b> — Place all three files in the same folder as your tour on the web server (replacing the old <code>index.htm</code>). Your server must support PHP to run <code>stats.php</code>.</li>
+      <li><b style="color:var(--fg)">Before republishing</b> — Open the owner panel on the live tour and click <b>Backup raw data</b>. After uploading the new tour, use <b>Restore from backup</b> to preserve all history.</li>
+    </ol>
+  </details>
+
+  <!-- STEP 1: load tour -->
+  <div class="card">
+    <h2><span class="step">1</span> Load your published tour folder</h2>
+    <p class="hint">Drag the exported tour folder here, or browse for it. Everything stays in your browser — nothing is uploaded.</p>
+    <div id="drop">
+      <p><b>Drop the tour folder here</b><br>or click to choose a folder</p>
+      <input id="folder" type="file" webkitdirectory directory multiple class="hidden">
+    </div>
+    <div id="loaded" class="loaded" style="margin-top:12px">
+      <div id="loadInfo"></div>
+      <div id="sceneList" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- STEP 2: configure (hidden until loaded) -->
+  <div class="card hidden" id="cfgCard">
+    <h2><span class="step">2</span> Configure the statistics widget</h2>
+
+    <p class="hint">Stats are stored by a small <code>stats.php</code> file uploaded next to your tour — included in the download below. No external service, no accounts, nothing else to configure.</p>
+
+    <div class="grid2">
+      <div>
+        <label>Owner password <span class="badge">(unlocks the full pro stats)</span></label>
+        <input id="ownerPw" type="text" placeholder="e.g. my-tour-2026">
+        <p id="pw-warn" class="hidden warn" style="font-size:12px;margin:5px 0 0">⚠ No password set — anyone who opens the widget can access full owner stats.</p>
+      </div>
+      <div>
+        <label>Widget title</label>
+        <input id="title" type="text" value="Tour stats">
+      </div>
+    </div>
+
+    <label style="margin-top:16px">Public stats <span class="badge">(shown to every visitor)</span></label>
+    <div class="chk"><input type="checkbox" id="pub_online" checked><span>Online now</span></div>
+    <div class="chk"><input type="checkbox" id="pub_visits" checked><span>Total visits</span></div>
+    <div class="chk"><input type="checkbox" id="pub_scenes"><span>Per‑scene views</span></div>
+    <p class="hint">Everything else (unique visitors, dwell time, paths, devices, referrers, Excel export) is owner‑only.</p>
+
+    <label style="margin-top:8px">Appearance</label>
+    <div class="row">
+      <div>
+        <span class="badge">Corner</span>
+        <select id="position">
+          <option value="bottom-right">Bottom right</option>
+          <option value="bottom-center">Bottom center</option>
+          <option value="bottom-left">Bottom left</option>
+          <option value="center-right">Center right</option>
+          <option value="center">Center</option>
+          <option value="center-left">Center left</option>
+          <option value="top-right">Top right</option>
+          <option value="top-center">Top center</option>
+          <option value="top-left">Top left</option>
+        </select>
+      </div>
+      <div>
+        <span class="badge">Theme</span>
+        <select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select>
+      </div>
+      <div>
+        <span class="badge">Accent</span><br>
+        <input id="accent" type="color" value="#38bdf8">
+      </div>
+      <div>
+        <span class="badge">Start</span>
+        <select id="collapsed"><option value="true">Collapsed</option><option value="false">Open</option></select>
+      </div>
+    </div>
+    <details style="margin-top:18px">
+      <summary style="font-weight:600;font-size:13px">🌐 Language &amp; Labels</summary>
+      <div style="margin-top:12px">
+        <div class="chk"><input type="checkbox" id="rtl"><span>Right-to-left text (RTL) — Arabic, Persian, Hebrew, etc.</span></div>
+        <p class="hint" style="margin:6px 0 10px">Leave any field blank to keep the English default.</p>
+        <div style="margin-bottom:10px">
+          <label style="margin:4px 0 3px;font-weight:500">Branding line <span class="badge">(bottom of widget — leave blank to hide)</span></label>
+          <input id="brandingText" type="text" value="stats by @rockbench" placeholder="Leave blank to hide">
+        </div>
+        <div class="grid2">
+          <div><label style="margin:4px 0 3px;font-weight:500">Widget title</label><input type="text" id="lbl_title" placeholder="Tour stats"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Feedback" heading</label><input type="text" id="lbl_feedback" placeholder="Feedback"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Comment box placeholder</label><input type="text" id="lbl_cmt_ph" placeholder="Leave a short comment…"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Send comment" button</label><input type="text" id="lbl_send" placeholder="Send comment"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Update comment" button</label><input type="text" id="lbl_update" placeholder="Update comment"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Comment-sent message</label><input type="text" id="lbl_msg_sent" placeholder="✓ Thank you!"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Comment-updated message</label><input type="text" id="lbl_msg_upd" placeholder="✓ Updated!"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Owner login" button</label><input type="text" id="lbl_owner" placeholder="Owner login"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Password placeholder</label><input type="text" id="lbl_pw_ph" placeholder="Password"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Unlock" button</label><input type="text" id="lbl_unlock" placeholder="Unlock"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Back" button</label><input type="text" id="lbl_back" placeholder="Back"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Lock" button</label><input type="text" id="lbl_lock" placeholder="Lock"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Wrong password" message</label><input type="text" id="lbl_wrong_pw" placeholder="Wrong password."></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- Live widget preview -->
+  <div class="card hidden" id="previewCard">
+    <h2>👁 Widget Preview</h2>
+    <p class="hint">Updates live as you change settings above. Sample data is shown for demonstration.</p>
+    <div id="pvp" style="position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#0a2540 0%,#0d3b2a 50%,#1a0d2e 100%);border-radius:10px;overflow:hidden;border:1px solid var(--bd)">
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.06);font-size:clamp(14px,2.5vw,32px);font-weight:900;letter-spacing:.2em;pointer-events:none;user-select:none">3D VIRTUAL TOUR</div>
+      <div id="pv-widget" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+    </div>
+  </div>
+
+  <!-- STEP 3: generate -->
+  <div class="card hidden" id="genCard">
+    <h2><span class="step">3</span> Generate &amp; download</h2>
+    <p class="hint">Produces <code>statrec.js</code>, a patched <code>index.htm</code>, and (for the website option) <code>stats.php</code> — all with your settings baked in. Upload them with your tour, done.</p>
+    <button class="btn acc" id="genBtn">⚙ Generate statistics files</button>
+    <div id="genOut" class="hidden" style="margin-top:14px">
+      <div class="ok" id="genMsg"></div>
+      <div class="outbtns">
+        <button class="btn acc" id="dlJs">⤓ statrec.js</button>
+        <button class="btn acc" id="dlHtml">⤓ patched index.htm</button>
+        <button class="btn acc" id="dlPhp">⤓ stats.php</button>
+        <button class="btn" id="dlZip">⤓ full tour (.zip)</button>
+      </div>
+      <p class="hint" id="zipHint" style="margin-top:10px"></p>
+    </div>
+  </div>
+
+  <footer class="promo">
+    <a class="rb-logo" href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener" title="RockBench on YouTube"></a>
+    <div class="promo-txt">
+      <h4>Made with VT Stats Builder — by RockBench</h4>
+      <div class="muted" style="font-size:13px">Find this useful? Subscribe for more VT/VR, AI &amp; 3D Geo-engineering tutorials.</div>
+    </div>
+    <div class="promo-actions">
+      <a class="yt-btn" href="https://www.youtube.com/channel/UC6OwZWavuKkB1e7GN-9UA1g?sub_confirmation=1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+        Subscribe
+      </a>
+      <a href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none;font-weight:600;">Visit channel ↗</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* The engine source is inlined here at build time by build.js. During dev it
+   falls back to fetching ./statrec.js so the page works unbuilt. */
+var STATREC_SOURCE = "/* =====================================================================\n * statrec.js — VT Stats Recorder for 3DVista virtual tours\n * Injected into a published tour by VT-Stats-Builder.html.\n *\n * - Tracks visits, sessions, scene views, dwell time, navigation paths,\n *   hotspot clicks, device/referrer info.\n * - Two transports: 'local' (this device only) and 'cloud' (Google Apps\n *   Script + Sheet owned by the tour owner; enables totals + \"online now\").\n * - Renders a small collapsible corner widget: public stats for everyone,\n *   full pro stats behind an owner password, plus Excel/CSV export.\n *\n * Configuration is provided by the builder as window.STATREC_CONFIG before\n * this file loads. All fields have safe defaults so the script also runs\n * standalone (local mode) for testing.\n * ===================================================================== */\n(function () {\n  'use strict';\n  if (window.__STATREC_LOADED__) return;          // guard against double-inject\n  window.__STATREC_LOADED__ = true;\n\n  /* ---------- config + defaults ------------------------------------- */\n  var DEFAULTS = {\n    mode: 'local',                 // 'local' | 'cloud'\n    endpoint: '',                  // Apps Script web-app URL (cloud mode)\n    tourId: 'tour',\n    ownerHash: '',                 // sha256 hex of owner password (local gate)\n    sceneLabels: {},               // { mediaId: 'Human label' } baked by builder\n    heartbeatSec: 15,\n    onlineWindowSec: 60,\n    pollMs: 1000,\n    collectReferrer: true,\n    collectDevice: true,\n    publicStats: { online: true, totalVisits: true, sceneViews: false },\n    ownerStats: {                  // what the owner panel shows\n      online: true, totalVisits: true, uniqueVisitors: true, sceneViews: true,\n      dwell: true, paths: true, clicks: true, devices: true, referrers: true, daily: true\n    },\n    widget: {\n      enabled: true, position: 'bottom-right', theme: 'dark',\n      accent: '#38bdf8', title: 'Tour stats', startCollapsed: true,\n      showBranding: true, brandingText: 'stats by @rockbench', rtl: false,\n      labels: {\n        feedback: 'Feedback',\n        commentPlaceholder: 'Leave a short comment…',\n        sendComment: 'Send comment',\n        updateComment: 'Update comment',\n        msgSent: '✓ Thank you!',\n        msgUpdated: '✓ Updated!',\n        ownerLogin: 'Owner login',\n        ownerAccess: 'Owner access',\n        password: 'Password',\n        unlock: 'Unlock',\n        back: 'Back',\n        lock: 'Lock',\n        wrongPassword: 'Wrong password.'\n      }\n    }\n  };\n  var CFG = deepMerge(DEFAULTS, window.STATREC_CONFIG || {});\n\n  /* ---------- small utils ------------------------------------------- */\n  function deepMerge(a, b) {\n    var o = {}, k;\n    for (k in a) o[k] = a[k];\n    for (k in b) {\n      if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]))\n        o[k] = deepMerge(a[k] || {}, b[k]);\n      else o[k] = b[k];\n    }\n    return o;\n  }\n  function uid() {\n    return 'xxxxxxxxxxxx'.replace(/x/g, function () {\n      return ((Math.random() * 16) | 0).toString(16);\n    }) + '-' + (Date.now().toString(36));\n  }\n  function now() { return Date.now(); }\n  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }\n  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }\n  function ssGet(k, d) { try { var v = sessionStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }\n  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }\n  function esc(s) { return String(s == null ? '' : s).replace(/[&<>\"]/g, function (c) {\n    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]; }); }\n\n  async function sha256hex(str) {\n    try {\n      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));\n      return Array.prototype.map.call(new Uint8Array(buf),\n        function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');\n    } catch (e) { return ''; }\n  }\n\n  /* ---------- identity ---------------------------------------------- */\n  var VKEY = 'statrec.vid.' + CFG.tourId;\n  var SKEY = 'statrec.sid.' + CFG.tourId;\n  var visitorId = lsGet(VKEY); if (!visitorId) { visitorId = uid(); lsSet(VKEY, visitorId); }\n  var sessionId = ssGet(SKEY); var isNewSession = !sessionId;\n  if (!sessionId) { sessionId = uid(); ssSet(SKEY, sessionId); }\n\n  function deviceInfo() {\n    if (!CFG.collectDevice) return {};\n    var ua = navigator.userAgent || '';\n    var os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' :\n      /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' :\n      /Linux/.test(ua) ? 'Linux' : 'Other';\n    var br = /Edg\\//.test(ua) ? 'Edge' : /OPR\\//.test(ua) ? 'Opera' :\n      /Chrome\\//.test(ua) ? 'Chrome' : /Firefox\\//.test(ua) ? 'Firefox' :\n      /Safari\\//.test(ua) ? 'Safari' : 'Other';\n    var dev = /Mobi|Android|iPhone|iPod/.test(ua) ? 'mobile' :\n      /iPad|Tablet/.test(ua) ? 'tablet' : 'desktop';\n    return { os: os, browser: br, device: dev,\n      lang: (navigator.language || ''), screen: (screen.width + 'x' + screen.height) };\n  }\n\n  /* =====================================================================\n   * Transport layer\n   * ===================================================================*/\n  var LOCAL_KEY = 'statrec.events.' + CFG.tourId;\n\n  function localLoad() { try { return JSON.parse(lsGet(LOCAL_KEY, '[]')); } catch (e) { return []; } }\n  function localSave(arr) {\n    // keep the local log from growing unbounded on a kiosk\n    if (arr.length > 5000) arr = arr.slice(arr.length - 5000);\n    lsSet(LOCAL_KEY, JSON.stringify(arr));\n  }\n\n  function send(type, payload) {\n    var ev = deepMerge({\n      type: type, tourId: CFG.tourId, visitorId: visitorId,\n      sessionId: sessionId, ts: now()\n    }, payload || {});\n    // always mirror events locally so the fallback summary has data when the server is unreachable\n    var arr = localLoad(); arr.push(ev); localSave(arr);\n    if (CFG.endpoint) {            // also forward to the server (e.g. stats.php) for multi-user totals\n      var body = JSON.stringify(ev);\n      try {\n        if (navigator.sendBeacon) {\n          navigator.sendBeacon(CFG.endpoint, new Blob([body], { type: 'text/plain' }));\n        } else {\n          fetch(CFG.endpoint, { method: 'POST', mode: 'no-cors',\n            headers: { 'Content-Type': 'text/plain' }, body: body, keepalive: true });\n        }\n      } catch (e) {}\n    }\n  }\n\n  // Fetch aggregated summary for the widget. scope = 'public' | 'owner'.\n  async function fetchSummary(scope, password) {\n    if (CFG.endpoint) {\n      var u = CFG.endpoint + (CFG.endpoint.indexOf('?') < 0 ? '?' : '&') +\n        'action=summary&scope=' + scope + '&tourId=' + encodeURIComponent(CFG.tourId);\n      if (password != null) u += '&token=' + encodeURIComponent(await sha256hex(password));\n      try {\n        var r = await fetch(u, { method: 'GET' });\n        return await r.json();\n      } catch (e) { return localSummary(scope); }\n    }\n    return localSummary(scope);\n  }\n\n  function localSummary(scope) {\n    var ev = localLoad();\n    var visits = {}, scenes = {}, dwell = {}, devices = {}, refs = {}, daily = {}, clicks = {};\n    var path = [], votes = {}, commentMap = {}, sessionDwell = {};\n    ev.forEach(function (e) {\n      if (e.type === 'visit') {\n        visits[e.sessionId] = 1;\n        if (e.device) devices[(e.device.os || '?') + ' / ' + (e.device.browser || '?')] =\n          (devices[(e.device.os || '?') + ' / ' + (e.device.browser || '?')] || 0) + 1;\n        if (e.referrer) refs[e.referrer] = (refs[e.referrer] || 0) + 1;\n        var day = new Date(e.ts).toISOString().slice(0, 10);\n        daily[day] = (daily[day] || 0) + 1;\n      } else if (e.type === 'scene') {\n        var lbl = e.label || e.sceneId;\n        scenes[lbl] = (scenes[lbl] || 0) + 1;\n        path.push(lbl);\n      } else if (e.type === 'dwell') {\n        var l2 = e.label || e.sceneId; var sec = e.seconds || 0;\n        dwell[l2] = (dwell[l2] || 0) + sec;\n        if (e.sessionId) sessionDwell[e.sessionId] = (sessionDwell[e.sessionId] || 0) + sec;\n      } else if (e.type === 'click') {\n        clicks[e.target || '?'] = (clicks[e.target || '?'] || 0) + 1;\n      } else if (e.type === 'like') {\n        votes[e.visitorId || 'anon'] = e.value; // latest vote per visitor wins\n      } else if (e.type === 'comment') {\n        if (e.text) commentMap[e.visitorId || 'anon'] = { text: e.text, ts: e.ts, scene: e.scene || '' };\n      }\n    });\n    var likes = 0, dislikes = 0;\n    Object.keys(votes).forEach(function (v) { if (votes[v] == 1) likes++; else if (votes[v] == -1) dislikes++; });\n    var comments = Object.keys(commentMap).map(function (k) { return commentMap[k]; });\n    var totalVisits = Object.keys(visits).length;\n    var sdKeys = Object.keys(sessionDwell);\n    var avgSessionSec = sdKeys.length ? Math.round(sdKeys.reduce(function (a, k) { return a + sessionDwell[k]; }, 0) / sdKeys.length) : 0;\n    var summary = {\n      scope: scope, mode: 'local',\n      online: 1, totalVisits: totalVisits, uniqueVisitors: 1,\n      likes: likes, dislikes: dislikes,\n      sceneViews: scenes, avgSessionSec: avgSessionSec\n    };\n    if (scope === 'owner') {\n      summary.dwell = dwell; summary.devices = devices; summary.referrers = refs;\n      summary.daily = daily; summary.clicks = clicks; summary.path = path;\n      summary.comments = comments; summary.events = ev;\n    }\n    return summary;\n  }\n\n  /* =====================================================================\n   * Tracking\n   * ===================================================================*/\n  function getCurrentScene() {\n    try {\n      var t = window.tour;\n      if (!t || !t.player) return null;\n      var pano = t.player.getById && t.player.getById('MainViewerPanoramaPlayer');\n      // primary: the panorama player's current 'panorama' (gives id + label directly)\n      var media = pano && pano.get && (pano.get('panorama') || pano.get('media') ||\n        (pano.get('player') && pano.get('player').get && pano.get('player').get('media')));\n      // fallback: the main PlayList's selected item (the list holding the most panoramas)\n      if (!media) {\n        try {\n          var lists = t.player.getByClassName('PlayList'), best = null, bestN = -1;\n          lists.forEach(function (l) {\n            var items = (l.get && l.get('items')) || [];\n            var n = items.filter(function (it) {\n              var m = it.get && it.get('media');\n              return m && m.get && /^panorama_/.test(m.get('id'));\n            }).length;\n            if (n > bestN) { bestN = n; best = l; }\n          });\n          if (best) {\n            var items = best.get('items'), idx = best.get('selectedIndex') || 0;\n            media = items[idx] && items[idx].get && items[idx].get('media');\n          }\n        } catch (e) {}\n      }\n      if (!media) return null;\n      var id = media.get ? media.get('id') : (media.id || null);\n      var label = CFG.sceneLabels[id] ||\n        (media.get && (media.get('label') || (media.data && media.data.label))) || id;\n      return id ? { id: id, label: label } : null;\n    } catch (e) { return null; }\n  }\n\n  var curScene = null, sceneEnteredAt = now();\n  function pollScene() {\n    var s = getCurrentScene();\n    if (!s) return;\n    if (!curScene || s.id !== curScene.id) {\n      if (curScene) {\n        var secs = Math.round((now() - sceneEnteredAt) / 1000);\n        if (secs > 0) send('dwell', { sceneId: curScene.id, label: curScene.label, seconds: secs });\n      }\n      curScene = s; sceneEnteredAt = now();\n      send('scene', { sceneId: s.id, label: s.label });\n    }\n  }\n\n  function bindClicks() {\n    document.addEventListener('click', function (e) {\n      var n = e.target, hops = 0, id = null;\n      while (n && hops < 6) {\n        if (n.id && /^(Hotspot|overlay_|FlatHotspot|HotspotPanorama)/.test(n.id)) { id = n.id; break; }\n        n = n.parentNode; hops++;\n      }\n      if (id) send('click', { target: id, scene: curScene ? curScene.id : null });\n    }, true);\n  }\n\n  function startTracking() {\n    send('visit', {\n      newSession: isNewSession,\n      referrer: CFG.collectReferrer ? (document.referrer || '') : '',\n      device: deviceInfo(),\n      url: location.href\n    });\n    pollScene();\n    setInterval(pollScene, CFG.pollMs);\n    bindClicks();\n    // heartbeat keeps \"online now\" alive\n    setInterval(function () {\n      send('ping', { scene: curScene ? curScene.id : null });\n    }, CFG.heartbeatSec * 1000);\n    // flush a final dwell on unload\n    window.addEventListener('pagehide', function () {\n      if (curScene) {\n        var secs = Math.round((now() - sceneEnteredAt) / 1000);\n        if (secs > 0) send('dwell', { sceneId: curScene.id, label: curScene.label, seconds: secs });\n      }\n    });\n  }\n\n  // wait for the TDV player to exist before we start scene tracking\n  function whenTourReady(cb, tries) {\n    tries = tries || 0;\n    if ((window.tour && window.tour.player) || window.TDV || tries > 60) return cb();\n    setTimeout(function () { whenTourReady(cb, tries + 1); }, 500);\n  }\n\n  /* =====================================================================\n   * Widget UI\n   * ===================================================================*/\n  var W = CFG.widget, ownerUnlocked = false, ownerPassword = '';\n  var optimisticLikes = 0, optimisticDislikes = 0;\n\n  function injectStyles() {\n    var pos = {\n      'bottom-right':  'bottom:14px;right:14px;',\n      'bottom-center': 'bottom:14px;left:50%;transform:translateX(-50%);',\n      'bottom-left':   'bottom:14px;left:14px;',\n      'center-right':  'top:50%;right:14px;transform:translateY(-50%);',\n      'center':        'top:50%;left:50%;transform:translate(-50%,-50%);',\n      'center-left':   'top:50%;left:14px;transform:translateY(-50%);',\n      'top-right':     'top:14px;right:14px;',\n      'top-center':    'top:14px;left:50%;transform:translateX(-50%);',\n      'top-left':      'top:14px;left:14px;'\n    }[W.position] || 'bottom:14px;right:14px;';\n    var dark = W.theme !== 'light';\n    var bg = dark ? '#0f172a' : '#ffffff', fg = dark ? '#e2e8f0' : '#0f172a',\n        mut = dark ? '#94a3b8' : '#64748b', bd = dark ? '#1e293b' : '#e2e8f0';\n    var css =\n      '#statrec{position:fixed;' + pos + 'z-index:2147483000;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;color:' + fg + '}' +\n      '#statrec *{box-sizing:border-box}' +\n      '#sr-pill{display:inline-flex;align-items:center;gap:8px;background:' + bg + ';border:1px solid ' + bd + ';border-radius:999px;padding:7px 13px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.25);user-select:none}' +\n      '#sr-pill .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}' +\n      '#sr-panel{display:none;width:300px;max-width:80vw;background:' + bg + ';border:1px solid ' + bd + ';border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden;margin-top:8px}' +\n      '#statrec.open #sr-panel{display:block}#statrec.open #sr-pill{display:none}' +\n      '.sr-hd{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid ' + bd + '}' +\n      '.sr-hd b{font-size:13px}.sr-x{cursor:pointer;color:' + mut + ';font-size:16px;line-height:1;border:0;background:none}' +\n      '.sr-body{padding:12px 13px;max-height:60vh;overflow:auto}' +\n      '.sr-row{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0}' +\n      '.sr-row .k{color:' + mut + '}.sr-row .v{font-weight:700;font-variant-numeric:tabular-nums}' +\n      '.sr-big{font-size:26px;font-weight:800;color:' + W.accent + '}' +\n      '.sr-sec{margin:10px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:' + mut + '}' +\n      '.sr-tbl{width:100%;border-collapse:collapse}.sr-tbl td{padding:3px 0;border-top:1px solid ' + bd + '}.sr-tbl td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}' +\n      '.sr-btn{display:block;width:100%;text-align:center;padding:8px;border-radius:9px;border:1px solid ' + bd + ';background:' + (dark ? '#1e293b' : '#f1f5f9') + ';color:' + fg + ';cursor:pointer;margin-top:8px;font-size:13px}' +\n      '.sr-btn.acc{background:' + W.accent + ';color:#04121f;border-color:' + W.accent + ';font-weight:700}' +\n      '.sr-inp{width:100%;padding:8px;border-radius:9px;border:1px solid ' + bd + ';background:' + (dark ? '#0b1220' : '#fff') + ';color:' + fg + ';margin-top:6px}' +\n      '.sr-mut{color:' + mut + ';font-size:11px;margin-top:8px}.sr-err{color:#ef4444;font-size:12px;margin-top:6px}' +\n      '.sr-brand{font-size:10px;color:' + mut + ';text-align:center;padding:6px;border-top:1px solid ' + bd + '}.sr-brand a{color:' + mut + '}' +\n      '.sr-vote{display:flex;gap:8px;margin:10px 0}' +\n      '.sr-vbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px;border-radius:9px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + ';color:' + fg + ';cursor:pointer;font-size:14px;font-weight:600;transition:.15s}' +\n      '.sr-vbtn.liked{border-color:#22c55e;background:rgba(34,197,94,.15);color:#22c55e}' +\n      '.sr-vbtn.disliked{border-color:#ef4444;background:rgba(239,68,68,.15);color:#ef4444}' +\n      '.sr-vbtn:disabled{opacity:.6;cursor:default}' +\n      (W.rtl ? '#statrec,#statrec input,#statrec textarea,#statrec button,#statrec select{direction:rtl;text-align:right}#statrec .sr-row{flex-direction:row-reverse}#statrec .sr-hd{flex-direction:row-reverse}' : '') +\n      '.sr-ta{width:100%;padding:8px;border-radius:9px;border:1px solid ' + bd + ';background:' + (dark?'#0b1220':'#fff') + ';color:' + fg + ';font-size:12px;resize:none;font-family:inherit;margin-top:6px}' +\n      '.sr-cmt{padding:6px 0;border-top:1px solid ' + bd + '}' +\n      '.sr-cmt-txt{font-size:12px;color:' + fg + ';margin-bottom:2px}' +\n      '.sr-cmt-meta{font-size:10px;color:' + mut + '}';\n    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);\n  }\n\n  function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }\n  var root, panelBody, pillText;\n\n  function buildWidget() {\n    injectStyles();\n    root = el('<div id=\"statrec\"' + (W.rtl ? ' dir=\"rtl\"' : '') + '>' +\n      '<div id=\"sr-pill\"><span class=\"dot\"></span><span id=\"sr-pilltext\">…</span></div>' +\n      '<div id=\"sr-panel\"><div class=\"sr-hd\"><b>' + esc(W.title) + '</b>' +\n      '<button class=\"sr-x\" title=\"close\">✕</button></div>' +\n      '<div class=\"sr-body\" id=\"sr-body\"></div>' +\n      (W.showBranding ? '<div class=\"sr-brand\">' + esc(W.brandingText) + '</div>' : '') +\n      '</div></div>');\n    document.body.appendChild(root);\n    pillText = root.querySelector('#sr-pilltext');\n    panelBody = root.querySelector('#sr-body');\n    root.querySelector('#sr-pill').addEventListener('click', openPanel);\n    root.querySelector('.sr-x').addEventListener('click', function () { root.classList.remove('open'); });\n    document.addEventListener('click', function (e) {\n      if (root.classList.contains('open') && !root.contains(e.target)) {\n        root.classList.remove('open');\n      }\n    }, true);\n    refreshPill();\n    setInterval(refreshPill, Math.max(10, CFG.heartbeatSec) * 1000);\n    if (!W.startCollapsed) openPanel();\n  }\n\n  async function refreshPill() {\n    var s = await fetchSummary('public');\n    var bits = [];\n    if (s && s.online != null) bits.push(s.online + ' online');\n    if (s && s.totalVisits != null) bits.push(fmt(s.totalVisits) + ' visits');\n    pillText.textContent = bits.length ? bits.join(' · ') : (W.title);\n  }\n\n  function fmt(n) { return (n == null ? '0' : Number(n).toLocaleString()); }\n  function fmtDuration(sec) {\n    sec = Math.round(sec || 0);\n    if (sec < 60) return sec + 's';\n    var m = Math.floor(sec / 60), s = sec % 60;\n    if (m < 60) return m + 'm ' + (s ? s + 's' : '');\n    return Math.floor(m / 60) + 'h ' + (m % 60 ? (m % 60) + 'm' : '');\n  }\n\n  async function openPanel() {\n    root.classList.add('open');\n    await renderPublic();\n  }\n\n  async function renderPublic() {\n    optimisticLikes = 0; optimisticDislikes = 0;\n    panelBody.innerHTML = '<div class=\"sr-mut\">Loading…</div>';\n    var s = await fetchSummary('public');\n    var h = '';\n    if (CFG.publicStats.online) h += statBig('Online now', (s && s.online) || 0);\n    if (CFG.publicStats.totalVisits) h += row('Total visits', fmt(s && s.totalVisits));\n    if (CFG.publicStats.sceneViews && s && s.sceneViews) h += sceneTable(s.sceneViews, 5);\n    if (!h) h = '<div class=\"sr-mut\">No public stats enabled.</div>';\n    var voted = lsGet('statrec.vote.' + CFG.tourId, '');\n    var baseLikes = (s&&s.likes)||0, baseDislikes = (s&&s.dislikes)||0;\n    // if server has 0 likes/dislikes, any stored local vote is stale — clear it\n    if (voted === '1'  && baseLikes    === 0) { lsSet('statrec.vote.' + CFG.tourId, ''); voted = ''; }\n    if (voted === '-1' && baseDislikes === 0) { lsSet('statrec.vote.' + CFG.tourId, ''); voted = ''; }\n    var L = W.labels;\n    h += '<div class=\"sr-sec\">' + esc(L.feedback) + '</div>';\n    h += '<div class=\"sr-vote\">';\n    h += '<button class=\"sr-vbtn' + (voted==='1'?' liked':'') + '\" id=\"sr-like\" data-count=\"' + baseLikes + '\">👍 <span id=\"sr-lcount\">' + fmt(baseLikes + optimisticLikes) + '</span></button>';\n    h += '<button class=\"sr-vbtn' + (voted==='-1'?' disliked':'') + '\" id=\"sr-dislike\" data-count=\"' + baseDislikes + '\">👎 <span id=\"sr-dcount\">' + fmt(baseDislikes + optimisticDislikes) + '</span></button>';\n    h += '</div>';\n    var storedCmt = lsGet('statrec.cmttxt.' + CFG.tourId, '');\n    h += '<textarea class=\"sr-ta\" id=\"sr-cmtbox\" maxlength=\"200\" rows=\"2\" placeholder=\"' + esc(L.commentPlaceholder) + '\">' + esc(storedCmt) + '</textarea>';\n    h += '<button class=\"sr-btn acc\" id=\"sr-cmtsend\" style=\"margin-top:6px\">' + esc(storedCmt ? L.updateComment : L.sendComment) + '</button>';\n    h += '<div id=\"sr-cmtmsg\" style=\"display:none;font-size:12px;margin-top:4px\"></div>';\n    h += ownerUnlocked ? '' : '<button class=\"sr-btn\" id=\"sr-ownerbtn\" style=\"margin-top:10px\">' + esc(L.ownerLogin) + '</button>';\n    panelBody.innerHTML = h;\n    var likeBtn = panelBody.querySelector('#sr-like');\n    var dislikeBtn = panelBody.querySelector('#sr-dislike');\n    if (likeBtn) likeBtn.addEventListener('click', function () { castVote(1); });\n    if (dislikeBtn) dislikeBtn.addEventListener('click', function () { castVote(-1); });\n    var cmtSend = panelBody.querySelector('#sr-cmtsend');\n    if (cmtSend) cmtSend.addEventListener('click', submitComment);\n    var ob = panelBody.querySelector('#sr-ownerbtn');\n    if (ob) ob.addEventListener('click', renderOwnerLogin);\n    if (ownerUnlocked) await renderOwner();\n  }\n\n  function castVote(val) {\n    var prev = lsGet('statrec.vote.' + CFG.tourId, '');\n    var newVal = (prev === String(val)) ? 0 : val; // clicking active button removes the vote\n    optimisticLikes    += (newVal === 1  ? 1 : 0) - (prev === '1'  ? 1 : 0);\n    optimisticDislikes += (newVal === -1 ? 1 : 0) - (prev === '-1' ? 1 : 0);\n    lsSet('statrec.vote.' + CFG.tourId, String(newVal));\n    send('like', { value: newVal });\n    var likeBtn    = panelBody.querySelector('#sr-like');\n    var dislikeBtn = panelBody.querySelector('#sr-dislike');\n    var lc = panelBody.querySelector('#sr-lcount');\n    var dc = panelBody.querySelector('#sr-dcount');\n    if (lc && likeBtn)    lc.textContent = fmt(Math.max(0, parseInt(likeBtn.dataset.count    || 0) + optimisticLikes));\n    if (dc && dislikeBtn) dc.textContent = fmt(Math.max(0, parseInt(dislikeBtn.dataset.count || 0) + optimisticDislikes));\n    if (likeBtn)    likeBtn.classList.toggle('liked',     newVal === 1);\n    if (dislikeBtn) dislikeBtn.classList.toggle('disliked', newVal === -1);\n  }\n\n  function submitComment() {\n    var box = panelBody.querySelector('#sr-cmtbox');\n    var msg = panelBody.querySelector('#sr-cmtmsg');\n    if (!box) return;\n    var text = box.value.trim();\n    if (!text) {\n      msg.style.display = 'block'; msg.style.color = '#ef4444';\n      msg.textContent = 'Please write something first.'; return;\n    }\n    var isUpdate = !!lsGet('statrec.cmttxt.' + CFG.tourId, '');\n    send('comment', { text: text, scene: curScene ? curScene.label : null });\n    lsSet('statrec.cmttxt.' + CFG.tourId, text);\n    var btn = panelBody.querySelector('#sr-cmtsend');\n    if (btn) btn.textContent = W.labels.updateComment;\n    msg.style.display = 'block'; msg.style.color = '#22c55e';\n    msg.textContent = isUpdate ? W.labels.msgUpdated : W.labels.msgSent;\n  }\n\n  function renderOwnerLogin() {\n    var L = W.labels;\n    panelBody.innerHTML =\n      '<div class=\"sr-sec\">' + esc(L.ownerAccess) + '</div>' +\n      '<input class=\"sr-inp\" id=\"sr-pw\" type=\"password\" placeholder=\"' + esc(L.password) + '\" autocomplete=\"off\">' +\n      '<button class=\"sr-btn acc\" id=\"sr-go\">' + esc(L.unlock) + '</button>' +\n      '<div class=\"sr-err\" id=\"sr-pwerr\" style=\"display:none\"></div>' +\n      '<button class=\"sr-btn\" id=\"sr-back\">' + esc(L.back) + '</button>';\n    panelBody.querySelector('#sr-back').addEventListener('click', renderPublic);\n    var pw = panelBody.querySelector('#sr-pw');\n    pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });\n    panelBody.querySelector('#sr-go').addEventListener('click', tryUnlock);\n    pw.focus();\n  }\n\n  async function tryUnlock() {\n    var pw = panelBody.querySelector('#sr-pw').value || '';\n    var err = panelBody.querySelector('#sr-pwerr');\n    var ok = false;\n    if (CFG.endpoint) {                       // server verifies the password\n      var s = await fetchSummary('owner', pw);\n      ok = s && !s.error && s.scope === 'owner';\n    } else {                                  // local mode: best-effort client-side gate\n      ok = CFG.ownerHash ? ((await sha256hex(pw)) === CFG.ownerHash) : true;\n    }\n    if (ok) { ownerUnlocked = true; ownerPassword = pw; await renderPublic(); }\n    else { err.style.display = 'block'; err.textContent = W.labels.wrongPassword; }\n  }\n\n  async function renderOwner() {\n    var s = await fetchSummary('owner', ownerPassword);\n    if (!s || s.error) { panelBody.insertAdjacentHTML('beforeend',\n      '<div class=\"sr-err\">Could not load owner stats (' + esc(s && s.error) + ').</div>'); return; }\n    var o = CFG.ownerStats, h = '<div class=\"sr-sec\">Owner stats</div>';\n    if (o.uniqueVisitors) h += row('Unique visitors', fmt(s.uniqueVisitors));\n    if (s.avgSessionSec) h += row('Avg session time', fmtDuration(s.avgSessionSec));\n    var totalVotes = (s.likes || 0) + (s.dislikes || 0);\n    h += row('👍 Likes', fmt(s.likes || 0));\n    h += row('👎 Dislikes', fmt(s.dislikes || 0));\n    if (totalVotes) h += row('Like ratio', Math.round((s.likes || 0) / totalVotes * 100) + '%');\n    h += row('💬 Comments', fmt((s.comments || []).length));\n    if (o.sceneViews && s.sceneViews) h += '<div class=\"sr-sec\">Most viewed scenes</div>' + sceneTable(s.sceneViews, 8);\n    if (o.dwell && s.dwell) h += '<div class=\"sr-sec\">Avg dwell (sec)</div>' + kvTable(s.dwell, 8);\n    if (o.clicks && s.clicks) h += '<div class=\"sr-sec\">Hotspot clicks</div>' + kvTable(s.clicks, 6);\n    if (o.devices && s.devices) h += '<div class=\"sr-sec\">Devices</div>' + kvTable(s.devices, 6);\n    if (o.referrers && s.referrers) h += '<div class=\"sr-sec\">Referrers</div>' + kvTable(s.referrers, 6);\n    if (s.comments && s.comments.length) {\n      h += '<div class=\"sr-sec\">Comments (' + s.comments.length + ')</div>';\n      h += '<div style=\"max-height:160px;overflow-y:auto\">';\n      s.comments.slice().reverse().slice(0, 50).forEach(function (c) {\n        h += '<div class=\"sr-cmt\"><div class=\"sr-cmt-txt\">' + esc(c.text) + '</div>';\n        h += '<div class=\"sr-cmt-meta\">' + new Date(c.ts).toLocaleString() + (c.scene ? ' · ' + esc(c.scene) : '') + '</div></div>';\n      });\n      h += '</div>';\n    }\n    h += '<button class=\"sr-btn acc\" id=\"sr-xls\">⤓ Export to Excel</button>';\n    h += '<div class=\"sr-sec\">Data management</div>';\n    h += '<button class=\"sr-btn\" id=\"sr-backup\">⤓ Backup raw data</button>';\n    h += '<button class=\"sr-btn\" id=\"sr-restore\">⤑ Restore from backup</button>';\n    h += '<input type=\"file\" id=\"sr-restore-file\" accept=\".ndjson\" style=\"display:none\">';\n    h += '<div id=\"sr-restore-msg\" style=\"display:none;font-size:12px;margin-top:6px\"></div>';\n    h += '<button class=\"sr-btn\" id=\"sr-lock\">' + esc(W.labels.lock) + '</button>';\n    panelBody.insertAdjacentHTML('beforeend', h);\n    panelBody.querySelector('#sr-xls').addEventListener('click', function () { exportExcel(s); });\n\n    panelBody.querySelector('#sr-backup').addEventListener('click', async function () {\n      var token = await sha256hex(ownerPassword);\n      var a = document.createElement('a');\n      a.href = CFG.endpoint + '?action=backup&token=' + encodeURIComponent(token);\n      a.download = 'vt-stats-backup.ndjson';\n      a.click();\n    });\n\n    var restoreFile = panelBody.querySelector('#sr-restore-file');\n    var restoreMsg  = panelBody.querySelector('#sr-restore-msg');\n    panelBody.querySelector('#sr-restore').addEventListener('click', function () { restoreFile.click(); });\n    restoreFile.addEventListener('change', async function () {\n      if (!restoreFile.files[0]) return;\n      if (!confirm('This will replace all current stats with the backup.\\nContinue?')) { restoreFile.value = ''; return; }\n      var content = await restoreFile.files[0].text();\n      var token = await sha256hex(ownerPassword);\n      restoreMsg.style.display = 'block';\n      restoreMsg.style.color = '#94a3b8';\n      restoreMsg.textContent = 'Restoring…';\n      try {\n        var r = await fetch(CFG.endpoint + '?action=restore&token=' + encodeURIComponent(token), {\n          method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: content\n        });\n        var text = await r.text();\n        var result;\n        try { result = JSON.parse(text); }\n        catch (e) {\n          restoreMsg.style.color = '#ef4444';\n          restoreMsg.textContent = 'Restore failed: HTTP ' + r.status + ' from ' + r.url\n            + ' — verify that stats.php exists at that path on your server.';\n          restoreFile.value = '';\n          return;\n        }\n        if (result.ok) {\n          restoreMsg.style.color = '#22c55e';\n          restoreMsg.textContent = '✓ Restored ' + result.events + ' events. Reloading…';\n          setTimeout(function () { ownerUnlocked = true; renderPublic(); }, 1500);\n        } else {\n          restoreMsg.style.color = '#ef4444';\n          restoreMsg.textContent = 'Restore failed: ' + (result.error || 'unknown error');\n        }\n      } catch (e) {\n        restoreMsg.style.color = '#ef4444';\n        restoreMsg.textContent = 'Restore failed: could not reach stats.php — ' + e.message;\n      }\n      restoreFile.value = '';\n    });\n\n    panelBody.querySelector('#sr-lock').addEventListener('click', function () {\n      ownerUnlocked = false; ownerPassword = ''; renderPublic(); });\n  }\n\n  /* ---- render helpers ---- */\n  function statBig(k, v) { return '<div class=\"sr-row\"><span class=\"k\">' + esc(k) +\n    '</span><span class=\"sr-big\">' + fmt(v) + '</span></div>'; }\n  function row(k, v) { return '<div class=\"sr-row\"><span class=\"k\">' + esc(k) +\n    '</span><span class=\"v\">' + esc(v) + '</span></div>'; }\n  function sceneTable(obj, n) { return kvTable(obj, n); }\n  function kvTable(obj, n) {\n    var rows = Object.keys(obj).map(function (k) { return [k, obj[k]]; })\n      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, n || 8);\n    if (!rows.length) return '<div class=\"sr-mut\">No data yet.</div>';\n    return '<table class=\"sr-tbl\">' + rows.map(function (r) {\n      return '<tr><td>' + esc(r[0]) + '</td><td>' + fmt(r[1]) + '</td></tr>'; }).join('') + '</table>';\n  }\n\n  /* =====================================================================\n   * Excel export (SheetJS via CDN, CSV fallback)\n   * ===================================================================*/\n  function loadXLSX() {\n    return new Promise(function (resolve, reject) {\n      if (window.XLSX) return resolve(window.XLSX);\n      var s = document.createElement('script');\n      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';\n      s.onload = function () { resolve(window.XLSX); };\n      s.onerror = function () { reject(new Error('cdn')); };\n      document.head.appendChild(s);\n    });\n  }\n  function sumObj(obj) {\n    return Object.keys(obj || {}).reduce(function (a, k) { return a + (obj[k] || 0); }, 0);\n  }\n  function pct(v, total) { return total ? (v / total * 100).toFixed(1) + '%' : '0%'; }\n  function csvCell(v) { return '\"' + String(v == null ? '' : v).replace(/\"/g, '\"\"') + '\"'; }\n\n  async function exportExcel(s) {\n    var fname = 'tour-stats-' + CFG.tourId + '-' + new Date().toISOString().slice(0, 10);\n    var exportDate = new Date().toLocaleString();\n    var totalVotes = (s.likes || 0) + (s.dislikes || 0);\n    var likeRatio = totalVotes ? Math.round((s.likes || 0) / totalVotes * 100) + '%' : 'n/a';\n    var totalClicks = sumObj(s.clicks);\n    var totalDeviceSessions = sumObj(s.devices);\n    var totalReferrerVisits = sumObj(s.referrers);\n    var totalDailyVisits = sumObj(s.daily);\n    var totalSceneViews = sumObj(s.sceneViews);\n\n    // merge sceneViews + dwell into one table, sorted by views desc\n    var allScenes = {};\n    Object.keys(s.sceneViews || {}).forEach(function (k) {\n      allScenes[k] = { views: s.sceneViews[k] || 0, dwell: 0 };\n    });\n    Object.keys(s.dwell || {}).forEach(function (k) {\n      if (!allScenes[k]) allScenes[k] = { views: 0, dwell: 0 };\n      allScenes[k].dwell = s.dwell[k] || 0;\n    });\n    var sceneKeys = Object.keys(allScenes).sort(function (a, b) {\n      return allScenes[b].views - allScenes[a].views;\n    });\n\n    try {\n      var XLSX = await loadXLSX();\n      var wb = XLSX.utils.book_new();\n\n      /* ---- 1. Summary ---- */\n      var ws1 = XLSX.utils.aoa_to_sheet([\n        ['VT Stats — ' + CFG.tourId], [],\n        ['Tour ID', CFG.tourId],\n        ['Export date', exportDate],\n        ['Data source', CFG.endpoint ? 'Server (stats.php)' : 'Local (this device only)'],\n        [],\n        ['VISITS'],\n        ['Total sessions', s.totalVisits || 0],\n        ['Unique visitors', s.uniqueVisitors || 0],\n        ['Currently online', s.online || 0],\n        ['Avg session duration', fmtDuration(s.avgSessionSec || 0)],\n        [],\n        ['CONTENT ENGAGEMENT'],\n        ['Scenes in tour', sceneKeys.length],\n        ['Total scene views', totalSceneViews],\n        ['Total hotspot clicks', totalClicks],\n        ['Total visitor comments', (s.comments || []).length],\n        [],\n        ['FEEDBACK'],\n        ['Likes', s.likes || 0],\n        ['Dislikes', s.dislikes || 0],\n        ['Total votes', totalVotes],\n        ['Like ratio', likeRatio],\n      ]);\n      ws1['!cols'] = [{ wch: 26 }, { wch: 32 }];\n      XLSX.utils.book_append_sheet(wb, ws1, 'Summary');\n\n      /* ---- 2. Scene Analysis (views + dwell combined) ---- */\n      if (sceneKeys.length) {\n        var sceneAOA = [['Scene', 'Views', 'Views %', 'Avg Dwell (sec)', 'Avg Dwell']];\n        sceneKeys.forEach(function (k) {\n          var d = allScenes[k];\n          sceneAOA.push([k, d.views, pct(d.views, totalSceneViews),\n            d.dwell || '', d.dwell ? fmtDuration(d.dwell) : '']);\n        });\n        sceneAOA.push([], ['TOTAL', totalSceneViews, '100%', '', '']);\n        var ws2 = XLSX.utils.aoa_to_sheet(sceneAOA);\n        ws2['!cols'] = [{ wch: 32 }, { wch: 7 }, { wch: 9 }, { wch: 16 }, { wch: 14 }];\n        XLSX.utils.book_append_sheet(wb, ws2, 'Scenes');\n      }\n\n      /* ---- 3. Daily Visits (chronological) ---- */\n      if (s.daily && Object.keys(s.daily).length) {\n        var dailyAOA = [['Date', 'Sessions', 'Sessions %']];\n        Object.keys(s.daily).sort().forEach(function (day) {\n          var v = s.daily[day];\n          dailyAOA.push([day, v, pct(v, totalDailyVisits)]);\n        });\n        dailyAOA.push([], ['TOTAL', totalDailyVisits, '100%']);\n        var ws3 = XLSX.utils.aoa_to_sheet(dailyAOA);\n        ws3['!cols'] = [{ wch: 13 }, { wch: 10 }, { wch: 12 }];\n        XLSX.utils.book_append_sheet(wb, ws3, 'Daily Visits');\n      }\n\n      /* ---- 4. Hotspot Clicks ---- */\n      if (s.clicks && Object.keys(s.clicks).length) {\n        var clickAOA = [['Hotspot / Element', 'Clicks', 'Clicks %']];\n        Object.keys(s.clicks).sort(function (a, b) { return s.clicks[b] - s.clicks[a]; })\n          .forEach(function (k) { clickAOA.push([k, s.clicks[k], pct(s.clicks[k], totalClicks)]); });\n        clickAOA.push([], ['TOTAL', totalClicks, '100%']);\n        var ws4 = XLSX.utils.aoa_to_sheet(clickAOA);\n        ws4['!cols'] = [{ wch: 38 }, { wch: 8 }, { wch: 9 }];\n        XLSX.utils.book_append_sheet(wb, ws4, 'Hotspot Clicks');\n      }\n\n      /* ---- 5. Devices ---- */\n      if (s.devices && Object.keys(s.devices).length) {\n        var devAOA = [['OS / Browser', 'Sessions', 'Sessions %']];\n        Object.keys(s.devices).sort(function (a, b) { return s.devices[b] - s.devices[a]; })\n          .forEach(function (k) { devAOA.push([k, s.devices[k], pct(s.devices[k], totalDeviceSessions)]); });\n        devAOA.push([], ['TOTAL', totalDeviceSessions, '100%']);\n        var ws5 = XLSX.utils.aoa_to_sheet(devAOA);\n        ws5['!cols'] = [{ wch: 32 }, { wch: 10 }, { wch: 12 }];\n        XLSX.utils.book_append_sheet(wb, ws5, 'Devices');\n      }\n\n      /* ---- 6. Referrers ---- */\n      if (s.referrers && Object.keys(s.referrers).length) {\n        var refAOA = [['Referrer', 'Visits', 'Visits %']];\n        Object.keys(s.referrers).sort(function (a, b) { return s.referrers[b] - s.referrers[a]; })\n          .forEach(function (k) { refAOA.push([k, s.referrers[k], pct(s.referrers[k], totalReferrerVisits)]); });\n        refAOA.push([], ['TOTAL', totalReferrerVisits, '100%']);\n        var ws6 = XLSX.utils.aoa_to_sheet(refAOA);\n        ws6['!cols'] = [{ wch: 46 }, { wch: 7 }, { wch: 9 }];\n        XLSX.utils.book_append_sheet(wb, ws6, 'Referrers');\n      }\n\n      /* ---- 7. Comments ---- */\n      if (s.comments && s.comments.length) {\n        var cmtAOA = [['#', 'Date & Time', 'Scene', 'Comment']];\n        s.comments.slice().reverse().forEach(function (c, i) {\n          cmtAOA.push([i + 1, new Date(c.ts).toLocaleString(), c.scene || '', c.text]);\n        });\n        var ws7 = XLSX.utils.aoa_to_sheet(cmtAOA);\n        ws7['!cols'] = [{ wch: 4 }, { wch: 20 }, { wch: 22 }, { wch: 60 }];\n        XLSX.utils.book_append_sheet(wb, ws7, 'Comments');\n      }\n\n      // write via ArrayBuffer → Blob to guarantee UTF-8 encoding regardless of browser/OS locale\n      var xlsxData = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });\n      var xlsxBlob = new Blob([xlsxData], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });\n      var xlsxA = document.createElement('a'); xlsxA.href = URL.createObjectURL(xlsxBlob);\n      xlsxA.download = fname + '.xlsx'; xlsxA.click();\n      setTimeout(function () { URL.revokeObjectURL(xlsxA.href); }, 4000);\n\n    } catch (e) {\n      // ---- Comprehensive CSV fallback if CDN unreachable ----\n      var lines = [];\n      var sep = function (title) { lines.push('', '=== ' + title + ' ==='); };\n\n      sep('SUMMARY');\n      lines.push('Tour ID,' + csvCell(CFG.tourId));\n      lines.push('Export date,' + csvCell(exportDate));\n      lines.push('Data source,' + csvCell(CFG.endpoint ? 'Server' : 'Local'));\n      lines.push('Total sessions,' + (s.totalVisits || 0));\n      lines.push('Unique visitors,' + (s.uniqueVisitors || 0));\n      lines.push('Online now,' + (s.online || 0));\n      lines.push('Avg session,' + csvCell(fmtDuration(s.avgSessionSec || 0)));\n      lines.push('Likes,' + (s.likes || 0));\n      lines.push('Dislikes,' + (s.dislikes || 0));\n      lines.push('Total votes,' + totalVotes);\n      lines.push('Like ratio,' + csvCell(likeRatio));\n      lines.push('Total comments,' + (s.comments || []).length);\n\n      sep('SCENES (views + avg dwell)');\n      lines.push('Scene,Views,Views %,Avg Dwell (sec),Avg Dwell');\n      sceneKeys.forEach(function (k) {\n        var d = allScenes[k];\n        lines.push([csvCell(k), d.views, csvCell(pct(d.views, totalSceneViews)),\n          d.dwell || 0, csvCell(d.dwell ? fmtDuration(d.dwell) : '')].join(','));\n      });\n\n      sep('DAILY VISITS');\n      lines.push('Date,Sessions,Sessions %');\n      Object.keys(s.daily || {}).sort().forEach(function (day) {\n        lines.push(day + ',' + s.daily[day] + ',' + csvCell(pct(s.daily[day], totalDailyVisits)));\n      });\n\n      sep('HOTSPOT CLICKS');\n      lines.push('Hotspot,Clicks,Clicks %');\n      Object.keys(s.clicks || {}).sort(function (a, b) { return (s.clicks[b] || 0) - (s.clicks[a] || 0); })\n        .forEach(function (k) {\n          lines.push(csvCell(k) + ',' + s.clicks[k] + ',' + csvCell(pct(s.clicks[k], totalClicks)));\n        });\n\n      sep('DEVICES');\n      lines.push('OS / Browser,Sessions,Sessions %');\n      Object.keys(s.devices || {}).sort(function (a, b) { return (s.devices[b] || 0) - (s.devices[a] || 0); })\n        .forEach(function (k) {\n          lines.push(csvCell(k) + ',' + s.devices[k] + ',' + csvCell(pct(s.devices[k], totalDeviceSessions)));\n        });\n\n      sep('REFERRERS');\n      lines.push('Referrer,Visits,Visits %');\n      Object.keys(s.referrers || {}).sort(function (a, b) { return (s.referrers[b] || 0) - (s.referrers[a] || 0); })\n        .forEach(function (k) {\n          lines.push(csvCell(k) + ',' + s.referrers[k] + ',' + csvCell(pct(s.referrers[k], totalReferrerVisits)));\n        });\n\n      if (s.comments && s.comments.length) {\n        sep('COMMENTS');\n        lines.push('#,Date & Time,Scene,Comment');\n        s.comments.slice().reverse().forEach(function (c, i) {\n          lines.push([i + 1, csvCell(new Date(c.ts).toLocaleString()),\n            csvCell(c.scene || ''), csvCell(c.text)].join(','));\n        });\n      }\n\n      var blob = new Blob(['﻿' + lines.join('\\n')], { type: 'text/csv;charset=utf-8' });\n      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);\n      a.download = fname + '.csv'; a.click();\n      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);\n    }\n  }\n\n  /* =====================================================================\n   * boot\n   * ===================================================================*/\n  function boot() {\n    whenTourReady(startTracking);\n    if (W.enabled) {\n      if (document.body) buildWidget();\n      else window.addEventListener('DOMContentLoaded', buildWidget);\n    }\n  }\n  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot);\n  else boot();\n\n  // expose a tiny API for debugging / custom buttons\n  window.STATREC = { send: send, summary: fetchSummary, config: CFG };\n})();\n";
+var PHP_SOURCE = "<?php\n/* =====================================================================\n * stats.php — VT Stats backend for your OWN web hosting.\n *\n * Upload this ONE file into the same folder as your published 3DVista tour\n * (next to index.htm). The injected statrec.js talks to it at \"stats.php\".\n * No database, no external service, no setup — it stores data in a folder\n * it creates next to itself.\n *\n * Set your owner password below. That's the only thing you must change.\n * ===================================================================== */\n\n/* ▼▼▼ EDIT THIS ▼▼▼ */\n$OWNER_PASSWORD    = 'change-me-please';     // unlocks the full owner stats\n/* ▲▲▲ EDIT THIS ▲▲▲ */\n\n$ONLINE_WINDOW_SEC = 90;                      // \"online now\" = seen within this many seconds\n$PUBLIC_FIELDS     = array('online', 'totalVisits', 'likes', 'dislikes');  // what anonymous visitors may read\n$DATA_DIR          = __DIR__ . '/vt-stats-data';      // created automatically\n\nheader('Content-Type: application/json; charset=utf-8');\n\n/* ---- ensure a protected data folder exists ---- */\nif (!is_dir($DATA_DIR)) {\n  @mkdir($DATA_DIR, 0775, true);\n  // block direct web access to the raw data (Apache / .htaccess).\n  // Nginx users: add `location /vt-stats-data { deny all; }` to your server block instead.\n  @file_put_contents($DATA_DIR . '/.htaccess',\n    \"Require all denied\\n<IfModule !mod_authz_core.c>\\nDeny from all\\n</IfModule>\\n\");\n  @file_put_contents($DATA_DIR . '/index.html', ''); // no directory listing\n}\n$EVENTS = $DATA_DIR . '/events.ndjson';\n$SESS   = $DATA_DIR . '/sessions.json';\n\n$method = $_SERVER['REQUEST_METHOD'];\n$action_param = isset($_GET['action']) ? $_GET['action'] : '';\nif ($method === 'POST' && $action_param === 'restore') { handle_restore(); }\nelse if ($method === 'POST') { handle_post(); }\nelse { handle_get(); }\n\n/* =====================================================================\n * ingest one event (POST, body = JSON, sent by statrec.js)\n * ===================================================================*/\nfunction handle_post() {\n  global $EVENTS, $SESS;\n  $raw = file_get_contents('php://input');\n  $ev  = json_decode($raw, true);\n  if (!is_array($ev) || empty($ev['type'])) { echo json_encode(array('ok' => false)); return; }\n\n  // append the event as one JSON line (atomic, locked)\n  $line = json_encode($ev) . \"\\n\";\n  $fp = @fopen($EVENTS, 'ab');\n  if ($fp) { flock($fp, LOCK_EX); fwrite($fp, $line); flock($fp, LOCK_UN); fclose($fp); }\n\n  // keep a live presence record for \"online now\"\n  if (in_array($ev['type'], array('visit', 'ping', 'scene'))) {\n    $fp2 = @fopen($SESS, 'c+b');\n    if ($fp2) {\n      flock($fp2, LOCK_EX);\n      $txt = stream_get_contents($fp2);\n      $s = $txt ? json_decode($txt, true) : array();\n      if (!is_array($s)) $s = array();\n      $sid = isset($ev['sessionId']) ? $ev['sessionId'] : 'anon';\n      $s[$sid] = array(\n        't'  => isset($ev['ts']) ? $ev['ts'] : round(microtime(true) * 1000),\n        'tour' => isset($ev['tourId']) ? $ev['tourId'] : '',\n        'scene' => isset($ev['scene']) ? $ev['scene'] : (isset($ev['sceneId']) ? $ev['sceneId'] : '')\n      );\n      ftruncate($fp2, 0); rewind($fp2); fwrite($fp2, json_encode($s));\n      flock($fp2, LOCK_UN); fclose($fp2);\n    }\n  }\n  echo json_encode(array('ok' => true));\n}\n\n/* =====================================================================\n * serve a summary (GET ?action=summary&scope=public|owner&tourId=…&token=…)\n * ===================================================================*/\nfunction handle_get() {\n  global $OWNER_PASSWORD, $PUBLIC_FIELDS, $EVENTS;\n  $action = isset($_GET['action']) ? $_GET['action'] : '';\n\n  if ($action === 'backup') {\n    $owner = (isset($_GET['token']) && hash_equals(hash('sha256', $OWNER_PASSWORD), $_GET['token']));\n    if (!$owner) { echo json_encode(array('error' => 'auth')); return; }\n    if (!is_file($EVENTS)) { echo json_encode(array('error' => 'no data yet')); return; }\n    header('Content-Type: application/x-ndjson');\n    header('Content-Disposition: attachment; filename=\"vt-stats-backup.ndjson\"');\n    header('Content-Length: ' . filesize($EVENTS));\n    readfile($EVENTS);\n    return;\n  }\n\n  if ($action !== 'summary') { echo json_encode(array('ok' => true, 'hint' => 'statrec php backend')); return; }\n\n  $tourId = isset($_GET['tourId']) ? $_GET['tourId'] : '';\n  $scope  = isset($_GET['scope'])  ? $_GET['scope']  : 'public';\n\n  $owner = false;\n  if ($scope === 'owner') {\n    $owner = (isset($_GET['token']) && hash_equals(hash('sha256', $OWNER_PASSWORD), $_GET['token']));\n    if (!$owner) { echo json_encode(array('error' => 'auth')); return; }\n  }\n\n  $full = compute_summary($tourId);\n  if ($owner) { $full['scope'] = 'owner'; echo json_encode($full); return; }\n\n  $pub = array('scope' => 'public', 'mode' => 'server');\n  foreach ($PUBLIC_FIELDS as $f) { if (isset($full[$f])) $pub[$f] = $full[$f]; }\n  echo json_encode($pub);\n}\n\nfunction compute_summary($tourId) {\n  global $EVENTS, $SESS, $ONLINE_WINDOW_SEC;\n  $sessions = array(); $visitors = array(); $scenes = array();\n  $dwell = array(); $dwellN = array(); $clicks = array();\n  $devices = array(); $refs = array(); $daily = array();\n  $votes = array(); $commentMap = array(); // keyed by visitorId — latest wins\n  $sessionDwell = array(); // sessionId => total seconds on tour\n\n  if (is_file($EVENTS) && ($fp = @fopen($EVENTS, 'rb'))) {\n    while (($l = fgets($fp)) !== false) {\n      $e = json_decode($l, true);\n      if (!is_array($e) || !isset($e['type'])) continue;\n      if ($tourId !== '' && (!isset($e['tourId']) || $e['tourId'] !== $tourId)) continue;\n      $t = $e['type'];\n      if ($t === 'visit') {\n        if (isset($e['sessionId'])) $sessions[$e['sessionId']] = 1;\n        if (isset($e['visitorId'])) $visitors[$e['visitorId']] = 1;\n        $d = isset($e['device']) ? $e['device'] : array();\n        $dev = (isset($d['os']) ? $d['os'] : '?') . ' / ' . (isset($d['browser']) ? $d['browser'] : '?');\n        $devices[$dev] = (isset($devices[$dev]) ? $devices[$dev] : 0) + 1;\n        if (!empty($e['referrer'])) $refs[$e['referrer']] = (isset($refs[$e['referrer']]) ? $refs[$e['referrer']] : 0) + 1;\n        $day = gmdate('Y-m-d', (int)(($e['ts'] ?? 0) / 1000));\n        $daily[$day] = (isset($daily[$day]) ? $daily[$day] : 0) + 1;\n      } else if ($t === 'scene') {\n        $lbl = !empty($e['label']) ? $e['label'] : (isset($e['sceneId']) ? $e['sceneId'] : '?');\n        $scenes[$lbl] = (isset($scenes[$lbl]) ? $scenes[$lbl] : 0) + 1;\n      } else if ($t === 'dwell') {\n        $lbl = !empty($e['label']) ? $e['label'] : (isset($e['sceneId']) ? $e['sceneId'] : '?');\n        $sec = isset($e['seconds']) ? (int)$e['seconds'] : 0;\n        $dwell[$lbl]  = (isset($dwell[$lbl]) ? $dwell[$lbl] : 0) + $sec;\n        $dwellN[$lbl] = (isset($dwellN[$lbl]) ? $dwellN[$lbl] : 0) + 1;\n        if (isset($e['sessionId'])) {\n          $sid = $e['sessionId'];\n          $sessionDwell[$sid] = (isset($sessionDwell[$sid]) ? $sessionDwell[$sid] : 0) + $sec;\n        }\n      } else if ($t === 'click') {\n        $tg = isset($e['target']) ? $e['target'] : '?';\n        $clicks[$tg] = (isset($clicks[$tg]) ? $clicks[$tg] : 0) + 1;\n      } else if ($t === 'like') {\n        $val = isset($e['value']) ? (int)$e['value'] : 0;\n        $vid = isset($e['visitorId']) ? $e['visitorId'] : 'anon';\n        $votes[$vid] = $val; // overwrite: latest vote per visitor wins\n      } else if ($t === 'comment') {\n        if (!empty($e['text'])) {\n          $vid = isset($e['visitorId']) ? $e['visitorId'] : 'anon';\n          $commentMap[$vid] = array( // overwrite: latest comment per visitor wins\n            'text'  => substr((string)$e['text'], 0, 200),\n            'ts'    => isset($e['ts']) ? $e['ts'] : 0,\n            'scene' => isset($e['scene']) ? $e['scene'] : ''\n          );\n        }\n      }\n    }\n    fclose($fp);\n  }\n\n  $likes = 0; $dislikes = 0;\n  foreach ($votes as $val) {\n    if ($val === 1) $likes++;\n    else if ($val === -1) $dislikes++;\n  }\n  $comments = array_values($commentMap);\n\n  $avgDwell = array();\n  foreach ($dwell as $k => $v) { $avgDwell[$k] = (int)round($v / max(1, $dwellN[$k])); }\n\n  $avgSessionSec = 0;\n  if (count($sessionDwell) > 0) {\n    $avgSessionSec = (int)round(array_sum($sessionDwell) / count($sessionDwell));\n  }\n\n  return array(\n    'mode' => 'server',\n    'online' => count_online($tourId),\n    'totalVisits' => count($sessions),\n    'uniqueVisitors' => count($visitors),\n    'likes' => $likes,\n    'dislikes' => $dislikes,\n    'comments' => $comments,\n    'sceneViews' => (object)$scenes,\n    'dwell' => (object)$avgDwell,\n    'clicks' => (object)$clicks,\n    'devices' => (object)$devices,\n    'referrers' => (object)$refs,\n    'daily' => (object)$daily,\n    'avgSessionSec' => $avgSessionSec\n  );\n}\n\nfunction handle_restore() {\n  global $OWNER_PASSWORD, $EVENTS, $SESS, $DATA_DIR;\n  $owner = (isset($_GET['token']) && hash_equals(hash('sha256', $OWNER_PASSWORD), $_GET['token']));\n  if (!$owner) { echo json_encode(array('error' => 'auth')); return; }\n\n  $raw = file_get_contents('php://input');\n  if (!$raw || !trim($raw)) { echo json_encode(array('error' => 'empty')); return; }\n\n  // validate every non-empty line is a JSON object\n  $lines = preg_split('/\\r?\\n/', trim($raw));\n  $count = 0;\n  foreach ($lines as $line) {\n    if (trim($line) === '') continue;\n    $obj = json_decode($line, true);\n    if (!is_array($obj)) { echo json_encode(array('error' => 'invalid format')); return; }\n    $count++;\n  }\n\n  if (!is_dir($DATA_DIR)) {\n    @mkdir($DATA_DIR, 0775, true);\n    @file_put_contents($DATA_DIR . '/.htaccess',\n      \"Require all denied\\n<IfModule !mod_authz_core.c>\\nDeny from all\\n</IfModule>\\n\");\n    @file_put_contents($DATA_DIR . '/index.html', '');\n  }\n\n  $fp = @fopen($EVENTS, 'wb');\n  if (!$fp) { echo json_encode(array('error' => 'write failed')); return; }\n  flock($fp, LOCK_EX);\n  fwrite($fp, rtrim($raw) . \"\\n\");\n  flock($fp, LOCK_UN);\n  fclose($fp);\n\n  @unlink($SESS); // reset live presence; repopulates on next visit\n\n  echo json_encode(array('ok' => true, 'events' => $count));\n}\n\nfunction count_online($tourId) {\n  global $SESS, $ONLINE_WINDOW_SEC;\n  if (!is_file($SESS)) return 0;\n  $s = json_decode(@file_get_contents($SESS), true);\n  if (!is_array($s)) return 0;\n  $cutoff = round(microtime(true) * 1000) - $ONLINE_WINDOW_SEC * 1000;\n  $n = 0;\n  foreach ($s as $sid => $rec) {\n    if ($tourId !== '' && (!isset($rec['tour']) || $rec['tour'] !== $tourId)) continue;\n    if (isset($rec['t']) && $rec['t'] >= $cutoff) $n++;\n  }\n  return $n;\n}\n";
+
+(function(){
+  "use strict";
+  var T = {                       // loaded-tour state
+    indexName: null, indexText: null, files: [], rootPrefix: '', sceneLabels: {}
+  };
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* ---- dev fallback: load engine source if not inlined ---- */
+  async function ensureSources(){
+    if (STATREC_SOURCE.indexOf('__STATREC_SOURCE__') >= 0) {
+      try { STATREC_SOURCE = await (await fetch('./statrec.js')).text(); } catch(e){}
+      try { STATREC_SOURCE = STATREC_SOURCE || await (await fetch('./src/statrec.js')).text(); } catch(e){}
+    }
+    if (PHP_SOURCE.indexOf('__PHP_SOURCE__') >= 0) {
+      try { PHP_SOURCE = await (await fetch('./stats.php')).text(); } catch(e){}
+      try { if(PHP_SOURCE.indexOf('__PHP_SOURCE__')>=0) PHP_SOURCE = await (await fetch('./src/stats.php')).text(); } catch(e){}
+    }
+  }
+
+  /* ---- folder loading ---- */
+  var drop = $('#drop'), input = $('#folder');
+  drop.addEventListener('click', function(){ input.click(); });
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('hover');});});
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('hover');});});
+  drop.addEventListener('drop', function(e){ handleDrop(e); });
+  input.addEventListener('change', function(){ loadFiles([].slice.call(input.files)); });
+
+  function handleDrop(e){
+    var items = e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry){
+      var all=[]; var pending=0, done=false;
+      function walk(entry, path){
+        if (entry.isFile){ pending++; entry.file(function(f){ f._rel=path+f.name; all.push(f); if(--pending===0&&done) loadFiles(all); }); }
+        else if (entry.isDirectory){ var rd=entry.createReader(); rd.readEntries(function(ents){ ents.forEach(function(en){ walk(en, path+entry.name+'/'); }); }); }
+      }
+      for (var i=0;i<items.length;i++){ var en=items[i].webkitGetAsEntry(); if(en) walk(en,''); }
+      // entries read async; give it a tick
+      done=true; setTimeout(function(){ if(pending===0) loadFiles(all); }, 400);
+    } else {
+      loadFiles([].slice.call(e.dataTransfer.files));
+    }
+  }
+
+  function relOf(f){ return f.webkitRelativePath || f._rel || f.name; }
+
+  async function loadFiles(files){
+    if (!files.length) return;
+    T.files = files;
+    // find index.htm / index.html
+    var idx = files.filter(function(f){ return /(^|\/)index\.html?$/i.test(relOf(f)); })
+                   .sort(function(a,b){ return relOf(a).length - relOf(b).length; })[0];
+    var info = $('#loadInfo');
+    if (!idx){ info.innerHTML = '<span class="err">No index.htm found in that folder — is it a published 3DVista tour?</span>'; show('#loaded'); return; }
+    T.indexName = relOf(idx).split('/').pop();
+    T.rootPrefix = relOf(idx).replace(/index\.html?$/i,'');     // tour root inside the drop
+    T.indexText = await idx.text();
+
+    // parse scene labels from locale/*.txt (nice confirmation; engine also reads live labels)
+    T.sceneLabels = await parseScenes(files);
+    var n = Object.keys(T.sceneLabels).length;
+    info.innerHTML = '<span class="ok">✓ Tour loaded.</span> Found <b>'+T.indexName+'</b> and <b>'+n+'</b> scene'+(n===1?'':'s')+'. '+
+                     '<span class="muted">'+files.length+' files total.</span>';
+    var sl = $('#sceneList');
+    sl.innerHTML = n ? Object.values(T.sceneLabels).slice(0,40).map(function(s){return '<span class="pill">'+escapeHtml(s)+'</span>';}).join('') + (n>40?'<span class="pill">+'+(n-40)+' more</span>':'') : '';
+    show('#loaded'); show('#cfgCard'); show('#previewCard'); show('#genCard');
+    updatePreview();
+  }
+
+  async function parseScenes(files){
+    var locs = files.filter(function(f){ return /locale\/.+\.txt$/i.test(relOf(f)); });
+    if (!locs.length) return {};
+    var pref = locs.filter(function(f){return /(^|\/)en\.txt$/i.test(relOf(f));})[0] || locs[0];
+    var txt = await pref.text(), out = {};
+    txt.split(/\r?\n/).forEach(function(line){
+      var m = /^(panorama_[0-9A-Fa-f_]+)\.label\s*=\s*(.+)$/.exec(line);
+      if (m) out[m[1]] = m[2].trim();
+    });
+    return out;
+  }
+
+  /* ---- generate ---- */
+  async function sha256hex(str){
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  function tourIdFrom(){ return (T.indexName?T.rootPrefix:'tour').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase() || 'tour'; }
+
+  /* ---- password warning ---- */
+  var pwInput = $('#ownerPw'), pwWarn = $('#pw-warn');
+  function updatePwWarn(){ pwWarn.classList.toggle('hidden', pwInput.value.trim() !== ''); }
+  pwInput.addEventListener('input', updatePwWarn);
+
+  /* ---- live preview ---- */
+  function updatePreview() {
+    var pv = $('#pv-widget'); if (!pv) return;
+    var e = escapeHtml;
+    var title   = ($('#lbl_title').value.trim() || $('#title').value || 'Tour stats');
+    var accent  = $('#accent').value || '#38bdf8';
+    var dark    = $('#theme').value !== 'light';
+    var bg      = dark ? '#0f172a' : '#ffffff';
+    var fg      = dark ? '#e2e8f0' : '#0f172a';
+    var mut     = dark ? '#94a3b8' : '#64748b';
+    var bd      = dark ? '#1e293b' : '#e2e8f0';
+    var inputBg = dark ? '#0b1220' : '#f8fafc';
+    var rtl     = $('#rtl').checked;
+    var branding = $('#brandingText').value.trim();
+    var feedback = $( '#lbl_feedback').value.trim() || 'Feedback';
+    var cmtph   = $('#lbl_cmt_ph').value.trim()  || 'Leave a short comment…';
+    var sendLbl = $('#lbl_send').value.trim()    || 'Send comment';
+    var ownerLbl= $('#lbl_owner').value.trim()   || 'Owner login';
+    var pos = {
+      'bottom-right':  'bottom:8px;right:8px;',
+      'bottom-center': 'bottom:8px;left:50%;transform:translateX(-50%);',
+      'bottom-left':   'bottom:8px;left:8px;',
+      'center-right':  'top:50%;right:8px;transform:translateY(-50%);',
+      'center':        'top:50%;left:50%;transform:translate(-50%,-50%);',
+      'center-left':   'top:50%;left:8px;transform:translateY(-50%);',
+      'top-right':     'top:8px;right:8px;',
+      'top-center':    'top:8px;left:50%;transform:translateX(-50%);',
+      'top-left':      'top:8px;left:8px;'
+    }[$('#position').value] || 'bottom:8px;right:8px;';
+    var dir = rtl ? 'direction:rtl;' : '';
+    var rowFlex = rtl ? 'flex-direction:row-reverse;' : '';
+    var panel =
+      '<div style="position:absolute;' + pos + 'width:155px;background:' + bg + ';border:1px solid ' + bd + ';border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.45);overflow:hidden;font-family:system-ui,-apple-system,sans-serif;font-size:9px;color:' + fg + ';' + dir + '">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;' + rowFlex + 'padding:6px 8px;border-bottom:1px solid ' + bd + '">' +
+          '<b style="font-size:9px">' + e(title) + '</b>' +
+          '<span style="color:' + mut + ';font-size:11px;cursor:pointer">✕</span>' +
+        '</div>' +
+        '<div style="padding:4px 8px 0">' +
+          ($('#pub_online').checked ? '<div style="display:flex;justify-content:space-between;' + rowFlex + 'padding:3px 0"><span style="color:' + mut + '">Online now</span><span style="font-size:16px;font-weight:800;color:' + accent + '">1</span></div>' : '') +
+          ($('#pub_visits').checked ? '<div style="display:flex;justify-content:space-between;' + rowFlex + 'padding:3px 0"><span style="color:' + mut + '">Total visits</span><span style="font-weight:700">42</span></div>' : '') +
+        '</div>' +
+        '<div style="font-size:7px;text-transform:uppercase;letter-spacing:.06em;color:' + mut + ';padding:4px 8px 2px">' + e(feedback) + '</div>' +
+        '<div style="display:flex;gap:4px;padding:2px 8px 4px">' +
+          '<div style="flex:1;text-align:center;padding:4px 3px;border-radius:5px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + '">👍 <b>12</b></div>' +
+          '<div style="flex:1;text-align:center;padding:4px 3px;border-radius:5px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + '">👎 <b>2</b></div>' +
+        '</div>' +
+        '<textarea style="display:block;width:calc(100% - 16px);margin:2px 8px;padding:4px;border-radius:5px;border:1px solid ' + bd + ';background:' + inputBg + ';color:' + mut + ';font-size:8px;resize:none;font-family:inherit;" rows="2" readonly placeholder="' + e(cmtph) + '"></textarea>' +
+        '<div style="margin:3px 8px;padding:4px;border-radius:5px;border:1px solid ' + accent + ';background:' + accent + ';color:#04121f;font-size:8px;font-weight:700;text-align:center">' + e(sendLbl) + '</div>' +
+        '<div style="margin:3px 8px 4px;padding:4px;border-radius:5px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + ';color:' + fg + ';font-size:8px;text-align:center">' + e(ownerLbl) + '</div>' +
+        (branding ? '<div style="font-size:7px;color:' + mut + ';text-align:center;padding:4px;border-top:1px solid ' + bd + '">' + e(branding) + '</div>' : '') +
+      '</div>';
+    pv.innerHTML = panel;
+  }
+
+  // wire preview updates to every relevant control
+  (function wirePreview(){
+    var ids = ['title','accent','theme','position','collapsed','brandingText','rtl',
+               'pub_online','pub_visits','pub_scenes',
+               'lbl_title','lbl_feedback','lbl_cmt_ph','lbl_send','lbl_owner'];
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', updatePreview);
+    });
+  })();
+
+  var gen = {};   // holds generated artifacts
+  $('#genBtn').addEventListener('click', async function(){
+    var pw = $('#ownerPw').value || '';
+    if (!pw && !confirm('No owner password set.\n\nAnyone who opens the widget will be able to access the full owner stats (visits, devices, referrers, export).\n\nContinue without a password?')) return;
+    function lbl(id, def){ return $(id).value.trim() || def; }
+    var cfg = {
+      endpoint: 'stats.php',
+      tourId: tourIdFrom(),
+      ownerHash: await sha256hex(pw),
+      sceneLabels: T.sceneLabels,
+      publicStats: { online: $('#pub_online').checked, totalVisits: $('#pub_visits').checked, sceneViews: $('#pub_scenes').checked },
+      widget: {
+        enabled:true, position:$('#position').value, theme:$('#theme').value,
+        accent:$('#accent').value, title: lbl('#lbl_title', '') || ($('#title').value||'Tour stats'),
+        startCollapsed: $('#collapsed').value==='true',
+        showBranding: $('#brandingText').value.trim() !== '',
+        brandingText: $('#brandingText').value.trim() || 'stats by @rockbench',
+        rtl: $('#rtl').checked,
+        labels: {
+          feedback:           lbl('#lbl_feedback', 'Feedback'),
+          commentPlaceholder: lbl('#lbl_cmt_ph',   'Leave a short comment…'),
+          sendComment:        lbl('#lbl_send',      'Send comment'),
+          updateComment:      lbl('#lbl_update',    'Update comment'),
+          msgSent:            lbl('#lbl_msg_sent',  '✓ Thank you!'),
+          msgUpdated:         lbl('#lbl_msg_upd',   '✓ Updated!'),
+          ownerLogin:         lbl('#lbl_owner',     'Owner login'),
+          ownerAccess:        lbl('#lbl_owner',     'Owner access'),
+          password:           lbl('#lbl_pw_ph',     'Password'),
+          unlock:             lbl('#lbl_unlock',    'Unlock'),
+          back:               lbl('#lbl_back',      'Back'),
+          lock:               lbl('#lbl_lock',      'Lock'),
+          wrongPassword:      lbl('#lbl_wrong_pw',  'Wrong password.')
+        }
+      }
+    };
+    var header = '/* statrec config baked by VT Stats Builder */\nwindow.STATREC_CONFIG = '+JSON.stringify(cfg,null,2)+';\n\n';
+    gen.js = header + STATREC_SOURCE;
+    gen.html = patchIndex(T.indexText);
+    gen.php = bakePhp(PHP_SOURCE, pw);
+
+    $('#genMsg').innerHTML = '✓ Generated. Upload <b>statrec.js</b>, the patched <b>'+T.indexName+'</b>, and <b>stats.php</b> into your tour folder (replace the old index), then re-upload the tour.';
+    show('#genOut');
+    $('#zipHint').textContent = 'Or use “full tour (.zip)” to get everything re-bundled with the patch applied ('+T.files.length+' files).';
+  });
+
+  // bake the owner password into the stats.php template (function replace = no $ pitfalls)
+  function bakePhp(src, pw){
+    var safe = String(pw).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    return src.replace(/\$OWNER_PASSWORD\s*=\s*'[^']*';/, function(){ return "$OWNER_PASSWORD    = '"+safe+"';"; });
+  }
+
+  function patchIndex(html){
+    var tag = '\n<script src="statrec.js"><\/script>\n';
+    if (/statrec\.js/.test(html)) return html;          // already patched
+    if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, tag+'</body>');
+    return html + tag;
+  }
+
+  function download(name, text, type){
+    var blob = new Blob([text], {type:type||'text/plain'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }
+  $('#dlJs').addEventListener('click', function(){ download('statrec.js', gen.js, 'text/javascript'); });
+  $('#dlHtml').addEventListener('click', function(){ download(T.indexName, gen.html, 'text/html'); });
+  $('#dlPhp').addEventListener('click', function(){ if(gen.php) download('stats.php', gen.php, 'application/x-httpd-php'); });
+
+  $('#dlZip').addEventListener('click', async function(){
+    var btn=this; btn.textContent='Zipping…'; btn.disabled=true;
+    try{
+      var JSZip = await loadJSZip();
+      var zip = new JSZip();
+      for (var i=0;i<T.files.length;i++){
+        var f=T.files[i], rel=relOf(f);
+        var inner = T.rootPrefix && rel.indexOf(T.rootPrefix)===0 ? rel.slice(T.rootPrefix.length) : rel.split('/').slice(1).join('/')||rel;
+        if (/index\.html?$/i.test(inner)) zip.file(inner, gen.html);
+        else zip.file(inner, f);
+      }
+      zip.file('statrec.js', gen.js);
+      zip.file('stats.php', gen.php);
+      var blob = await zip.generateAsync({type:'blob'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='tour-with-stats.zip'; a.click();
+    }catch(e){ alert('Could not build zip ('+e+'). Use the two single-file downloads instead.'); }
+    btn.textContent='⤓ full tour (.zip)'; btn.disabled=false;
+  });
+  function loadJSZip(){
+    return new Promise(function(res,rej){
+      if (window.JSZip) return res(window.JSZip);
+      var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+      s.onload=function(){res(window.JSZip);}; s.onerror=function(){rej(new Error('cdn'));}; document.head.appendChild(s);
+    });
+  }
+
+  /* ---- helpers ---- */
+  function show(sel){ var e=$(sel); e.classList.remove('hidden'); if(e.classList.contains('loaded')) e.style.display='block'; }
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  ensureSources();
+})();
+</script>
+</body>
+</html>

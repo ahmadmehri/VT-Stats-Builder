@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VT Stats Builder — add live statistics to a 3DVista tour</title>
+<style>
+  :root{--bg:#0b1220;--panel:#0f172a;--card:#111c30;--bd:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+  header h1{margin:0 0 4px;font-size:26px}
+  header p{margin:0;color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-top:18px}
+  .card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .card .hint{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+  .step{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#04121f;font-weight:700;font-size:12px;align-items:center;justify-content:center}
+  #drop{border:2px dashed var(--bd);border-radius:12px;padding:34px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+  #drop.hover{border-color:var(--acc);background:rgba(56,189,248,.06);color:var(--fg)}
+  #drop b{color:var(--fg)}
+  .loaded{display:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:#ef4444}
+  label{display:block;margin:12px 0 4px;font-weight:600}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:180px}
+  input[type=text],input[type=url],input[type=password],select{width:100%;padding:9px;border-radius:9px;border:1px solid var(--bd);background:#0b1220;color:var(--fg)}
+  input[type=color]{width:46px;height:38px;border:1px solid var(--bd);border-radius:9px;background:#0b1220;padding:2px}
+  .chk{display:flex;align-items:center;gap:8px;font-weight:500;margin:6px 0}
+  .chk input{width:16px;height:16px}
+  .seg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-top:6px}
+  .seg button{padding:8px 16px;background:#0b1220;color:var(--fg);border:0;cursor:pointer}
+  .seg button.on{background:var(--acc);color:#04121f;font-weight:700}
+  .btn{display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid var(--bd);background:#1e293b;color:var(--fg);cursor:pointer;font-size:14px}
+  .btn.acc{background:var(--acc);color:#04121f;border-color:var(--acc);font-weight:700}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#0b1220;border:1px solid var(--bd);color:var(--mut);font-size:12px;margin:2px 4px 2px 0}
+  pre{background:#070d18;border:1px solid var(--bd);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-height:280px}
+  .muted{color:var(--mut)} details{margin-top:8px} summary{cursor:pointer;color:var(--acc)}
+  .hidden{display:none}
+  .codewrap{position:relative}.copybtn{position:absolute;top:8px;right:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  .outbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .badge{font-size:11px;color:var(--mut)}
+  .rb-logo{background:url('data:image/jpeg;base64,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') center/cover no-repeat;border-radius:10px;flex:0 0 auto;border:1px solid var(--bd);}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand .rb-logo{width:46px;height:46px;}
+  .by-line{font-size:12.5px;color:var(--mut);margin-top:3px;}
+  .by-line a{color:var(--acc);text-decoration:none;font-weight:600;}
+  .by-line a:hover{text-decoration:underline;}
+  .yt-btn{display:inline-flex;align-items:center;gap:8px;background:#ff0000;color:#fff;border:0;border-radius:9px;padding:9px 16px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;}
+  .yt-btn:hover{background:#d90000;}
+  .yt-btn svg{width:20px;height:20px;fill:#fff;}
+  .promo{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:26px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;}
+  .promo .rb-logo{width:60px;height:60px;}
+  .promo-txt{flex:1;min-width:180px;}
+  .promo-txt h4{margin:0 0 3px;font-size:15px;}
+  .promo-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <a class="rb-logo" href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener" title="RockBench on YouTube"></a>
+      <div>
+        <h1>📊 VT Stats Builder</h1>
+        <p>Add a live‑statistics widget to any published 3DVista virtual tour — in a few clicks.</p>
+        <div class="by-line">by <a href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener">RockBench</a> · VT/VR, AI &amp; 3D Geo-engineering tutorials on YouTube</div>
+      </div>
+    </div>
+  </header>
+
+  <details style="margin-top:14px">
+    <summary style="font-size:13px;font-weight:600">? How to use</summary>
+    <ol style="margin:10px 0 0 18px;padding:0;color:var(--mut);font-size:13px;line-height:1.8">
+      <li><b style="color:var(--fg)">Load your tour</b> — Drag your published 3DVista folder onto the drop zone, or click to browse. The folder must contain <code>index.htm</code>.</li>
+      <li><b style="color:var(--fg)">Set a password</b> — Protects the full owner panel (visits, devices, referrers, comments, export, backup). Leave blank to skip — anyone who opens the widget will be able to access owner stats.</li>
+      <li><b style="color:var(--fg)">Choose what visitors see</b> — Tick which stats are public: online count, total visits, per-scene views. Like/dislike buttons and a short comment box are always shown to visitors; only the owner can read the submitted comments.</li>
+      <li><b style="color:var(--fg)">Appearance &amp; language</b> — Pick widget position, theme, accent colour, and start state. Open <b>Language &amp; Labels</b> to translate every button and message, and enable RTL layout for Arabic, Persian, Hebrew, etc.</li>
+      <li><b style="color:var(--fg)">Generate</b> — Click "Generate statistics files" and download all three files: <code>statrec.js</code>, patched <code>index.htm</code>, and <code>stats.php</code>.</li>
+      <li><b style="color:var(--fg)">Upload to your server</b> — Place all three files in the same folder as your tour on the web server (replacing the old <code>index.htm</code>). Your server must support PHP to run <code>stats.php</code>.</li>
+      <li><b style="color:var(--fg)">Before republishing</b> — Open the owner panel on the live tour and click <b>Backup raw data</b>. After uploading the new tour, use <b>Restore from backup</b> to preserve all history.</li>
+    </ol>
+  </details>
+
+  <!-- STEP 1: load tour -->
+  <div class="card">
+    <h2><span class="step">1</span> Load your published tour folder</h2>
+    <p class="hint">Drag the exported tour folder here, or browse for it. Everything stays in your browser — nothing is uploaded.</p>
+    <div id="drop">
+      <p><b>Drop the tour folder here</b><br>or click to choose a folder</p>
+      <input id="folder" type="file" webkitdirectory directory multiple class="hidden">
+    </div>
+    <div id="loaded" class="loaded" style="margin-top:12px">
+      <div id="loadInfo"></div>
+      <div id="sceneList" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- STEP 2: configure (hidden until loaded) -->
+  <div class="card hidden" id="cfgCard">
+    <h2><span class="step">2</span> Configure the statistics widget</h2>
+
+    <p class="hint">Stats are stored by a small <code>stats.php</code> file uploaded next to your tour — included in the download below. No external service, no accounts, nothing else to configure.</p>
+
+    <div class="grid2">
+      <div>
+        <label>Owner password <span class="badge">(unlocks the full pro stats)</span></label>
+        <input id="ownerPw" type="text" placeholder="e.g. my-tour-2026">
+        <p id="pw-warn" class="hidden warn" style="font-size:12px;margin:5px 0 0">⚠ No password set — anyone who opens the widget can access full owner stats.</p>
+      </div>
+      <div>
+        <label>Widget title</label>
+        <input id="title" type="text" value="Tour stats">
+      </div>
+    </div>
+
+    <label style="margin-top:16px">Public stats <span class="badge">(shown to every visitor)</span></label>
+    <div class="chk"><input type="checkbox" id="pub_online" checked><span>Online now</span></div>
+    <div class="chk"><input type="checkbox" id="pub_visits" checked><span>Total visits</span></div>
+    <div class="chk"><input type="checkbox" id="pub_scenes"><span>Per‑scene views</span></div>
+    <p class="hint">Everything else (unique visitors, dwell time, paths, devices, referrers, Excel export) is owner‑only.</p>
+
+    <label style="margin-top:8px">Appearance</label>
+    <div class="row">
+      <div>
+        <span class="badge">Corner</span>
+        <select id="position">
+          <option value="bottom-right">Bottom right</option>
+          <option value="bottom-center">Bottom center</option>
+          <option value="bottom-left">Bottom left</option>
+          <option value="center-right">Center right</option>
+          <option value="center">Center</option>
+          <option value="center-left">Center left</option>
+          <option value="top-right">Top right</option>
+          <option value="top-center">Top center</option>
+          <option value="top-left">Top left</option>
+        </select>
+      </div>
+      <div>
+        <span class="badge">Theme</span>
+        <select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select>
+      </div>
+      <div>
+        <span class="badge">Accent</span><br>
+        <input id="accent" type="color" value="#38bdf8">
+      </div>
+      <div>
+        <span class="badge">Start</span>
+        <select id="collapsed"><option value="true">Collapsed</option><option value="false">Open</option></select>
+      </div>
+    </div>
+    <details style="margin-top:18px">
+      <summary style="font-weight:600;font-size:13px">🌐 Language &amp; Labels</summary>
+      <div style="margin-top:12px">
+        <div class="chk"><input type="checkbox" id="rtl"><span>Right-to-left text (RTL) — Arabic, Persian, Hebrew, etc.</span></div>
+        <p class="hint" style="margin:6px 0 10px">Leave any field blank to keep the English default.</p>
+        <div style="margin-bottom:10px">
+          <label style="margin:4px 0 3px;font-weight:500">Branding line <span class="badge">(bottom of widget — leave blank to hide)</span></label>
+          <input id="brandingText" type="text" value="stats by @rockbench" placeholder="Leave blank to hide">
+        </div>
+        <div class="grid2">
+          <div><label style="margin:4px 0 3px;font-weight:500">Widget title</label><input type="text" id="lbl_title" placeholder="Tour stats"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Feedback" heading</label><input type="text" id="lbl_feedback" placeholder="Feedback"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Comment box placeholder</label><input type="text" id="lbl_cmt_ph" placeholder="Leave a short comment…"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Send comment" button</label><input type="text" id="lbl_send" placeholder="Send comment"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Update comment" button</label><input type="text" id="lbl_update" placeholder="Update comment"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Comment-sent message</label><input type="text" id="lbl_msg_sent" placeholder="✓ Thank you!"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Comment-updated message</label><input type="text" id="lbl_msg_upd" placeholder="✓ Updated!"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Owner login" button</label><input type="text" id="lbl_owner" placeholder="Owner login"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">Password placeholder</label><input type="text" id="lbl_pw_ph" placeholder="Password"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Unlock" button</label><input type="text" id="lbl_unlock" placeholder="Unlock"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Back" button</label><input type="text" id="lbl_back" placeholder="Back"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Lock" button</label><input type="text" id="lbl_lock" placeholder="Lock"></div>
+          <div><label style="margin:4px 0 3px;font-weight:500">"Wrong password" message</label><input type="text" id="lbl_wrong_pw" placeholder="Wrong password."></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- Live widget preview -->
+  <div class="card hidden" id="previewCard">
+    <h2>👁 Widget Preview</h2>
+    <p class="hint">Updates live as you change settings above. Sample data is shown for demonstration.</p>
+    <div id="pvp" style="position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#0a2540 0%,#0d3b2a 50%,#1a0d2e 100%);border-radius:10px;overflow:hidden;border:1px solid var(--bd)">
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.06);font-size:clamp(14px,2.5vw,32px);font-weight:900;letter-spacing:.2em;pointer-events:none;user-select:none">3D VIRTUAL TOUR</div>
+      <div id="pv-widget" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+    </div>
+  </div>
+
+  <!-- STEP 3: generate -->
+  <div class="card hidden" id="genCard">
+    <h2><span class="step">3</span> Generate &amp; download</h2>
+    <p class="hint">Produces <code>statrec.js</code>, a patched <code>index.htm</code>, and (for the website option) <code>stats.php</code> — all with your settings baked in. Upload them with your tour, done.</p>
+    <button class="btn acc" id="genBtn">⚙ Generate statistics files</button>
+    <div id="genOut" class="hidden" style="margin-top:14px">
+      <div class="ok" id="genMsg"></div>
+      <div class="outbtns">
+        <button class="btn acc" id="dlJs">⤓ statrec.js</button>
+        <button class="btn acc" id="dlHtml">⤓ patched index.htm</button>
+        <button class="btn acc" id="dlPhp">⤓ stats.php</button>
+        <button class="btn" id="dlZip">⤓ full tour (.zip)</button>
+      </div>
+      <p class="hint" id="zipHint" style="margin-top:10px"></p>
+    </div>
+  </div>
+
+  <footer class="promo">
+    <a class="rb-logo" href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener" title="RockBench on YouTube"></a>
+    <div class="promo-txt">
+      <h4>Made with VT Stats Builder — by RockBench</h4>
+      <div class="muted" style="font-size:13px">Find this useful? Subscribe for more VT/VR, AI &amp; 3D Geo-engineering tutorials.</div>
+    </div>
+    <div class="promo-actions">
+      <a class="yt-btn" href="https://www.youtube.com/channel/UC6OwZWavuKkB1e7GN-9UA1g?sub_confirmation=1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+        Subscribe
+      </a>
+      <a href="https://www.youtube.com/@rockbench" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none;font-weight:600;">Visit channel ↗</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* The engine source is inlined here at build time by build.js. During dev it
+   falls back to fetching ./statrec.js so the page works unbuilt. */
+var STATREC_SOURCE = "/*__STATREC_SOURCE__*/";
+var PHP_SOURCE = "/*__PHP_SOURCE__*/";
+
+(function(){
+  "use strict";
+  var T = {                       // loaded-tour state
+    indexName: null, indexText: null, files: [], rootPrefix: '', sceneLabels: {}
+  };
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* ---- dev fallback: load engine source if not inlined ---- */
+  async function ensureSources(){
+    if (STATREC_SOURCE.indexOf('__STATREC_SOURCE__') >= 0) {
+      try { STATREC_SOURCE = await (await fetch('./statrec.js')).text(); } catch(e){}
+      try { STATREC_SOURCE = STATREC_SOURCE || await (await fetch('./src/statrec.js')).text(); } catch(e){}
+    }
+    if (PHP_SOURCE.indexOf('__PHP_SOURCE__') >= 0) {
+      try { PHP_SOURCE = await (await fetch('./stats.php')).text(); } catch(e){}
+      try { if(PHP_SOURCE.indexOf('__PHP_SOURCE__')>=0) PHP_SOURCE = await (await fetch('./src/stats.php')).text(); } catch(e){}
+    }
+  }
+
+  /* ---- folder loading ---- */
+  var drop = $('#drop'), input = $('#folder');
+  drop.addEventListener('click', function(){ input.click(); });
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('hover');});});
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('hover');});});
+  drop.addEventListener('drop', function(e){ handleDrop(e); });
+  input.addEventListener('change', function(){ loadFiles([].slice.call(input.files)); });
+
+  function handleDrop(e){
+    var items = e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry){
+      var all=[]; var pending=0, done=false;
+      function walk(entry, path){
+        if (entry.isFile){ pending++; entry.file(function(f){ f._rel=path+f.name; all.push(f); if(--pending===0&&done) loadFiles(all); }); }
+        else if (entry.isDirectory){ var rd=entry.createReader(); rd.readEntries(function(ents){ ents.forEach(function(en){ walk(en, path+entry.name+'/'); }); }); }
+      }
+      for (var i=0;i<items.length;i++){ var en=items[i].webkitGetAsEntry(); if(en) walk(en,''); }
+      // entries read async; give it a tick
+      done=true; setTimeout(function(){ if(pending===0) loadFiles(all); }, 400);
+    } else {
+      loadFiles([].slice.call(e.dataTransfer.files));
+    }
+  }
+
+  function relOf(f){ return f.webkitRelativePath || f._rel || f.name; }
+
+  async function loadFiles(files){
+    if (!files.length) return;
+    T.files = files;
+    // find index.htm / index.html
+    var idx = files.filter(function(f){ return /(^|\/)index\.html?$/i.test(relOf(f)); })
+                   .sort(function(a,b){ return relOf(a).length - relOf(b).length; })[0];
+    var info = $('#loadInfo');
+    if (!idx){ info.innerHTML = '<span class="err">No index.htm found in that folder — is it a published 3DVista tour?</span>'; show('#loaded'); return; }
+    T.indexName = relOf(idx).split('/').pop();
+    T.rootPrefix = relOf(idx).replace(/index\.html?$/i,'');     // tour root inside the drop
+    T.indexText = await idx.text();
+
+    // parse scene labels from locale/*.txt (nice confirmation; engine also reads live labels)
+    T.sceneLabels = await parseScenes(files);
+    var n = Object.keys(T.sceneLabels).length;
+    info.innerHTML = '<span class="ok">✓ Tour loaded.</span> Found <b>'+T.indexName+'</b> and <b>'+n+'</b> scene'+(n===1?'':'s')+'. '+
+                     '<span class="muted">'+files.length+' files total.</span>';
+    var sl = $('#sceneList');
+    sl.innerHTML = n ? Object.values(T.sceneLabels).slice(0,40).map(function(s){return '<span class="pill">'+escapeHtml(s)+'</span>';}).join('') + (n>40?'<span class="pill">+'+(n-40)+' more</span>':'') : '';
+    show('#loaded'); show('#cfgCard'); show('#previewCard'); show('#genCard');
+    updatePreview();
+  }
+
+  async function parseScenes(files){
+    var locs = files.filter(function(f){ return /locale\/.+\.txt$/i.test(relOf(f)); });
+    if (!locs.length) return {};
+    var pref = locs.filter(function(f){return /(^|\/)en\.txt$/i.test(relOf(f));})[0] || locs[0];
+    var txt = await pref.text(), out = {};
+    txt.split(/\r?\n/).forEach(function(line){
+      var m = /^(panorama_[0-9A-Fa-f_]+)\.label\s*=\s*(.+)$/.exec(line);
+      if (m) out[m[1]] = m[2].trim();
+    });
+    return out;
+  }
+
+  /* ---- generate ---- */
+  async function sha256hex(str){
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  function tourIdFrom(){ return (T.indexName?T.rootPrefix:'tour').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase() || 'tour'; }
+
+  /* ---- password warning ---- */
+  var pwInput = $('#ownerPw'), pwWarn = $('#pw-warn');
+  function updatePwWarn(){ pwWarn.classList.toggle('hidden', pwInput.value.trim() !== ''); }
+  pwInput.addEventListener('input', updatePwWarn);
+
+  /* ---- live preview ---- */
+  function updatePreview() {
+    var pv = $('#pv-widget'); if (!pv) return;
+    var e = escapeHtml;
+    var title   = ($('#lbl_title').value.trim() || $('#title').value || 'Tour stats');
+    var accent  = $('#accent').value || '#38bdf8';
+    var dark    = $('#theme').value !== 'light';
+    var bg      = dark ? '#0f172a' : '#ffffff';
+    var fg      = dark ? '#e2e8f0' : '#0f172a';
+    var mut     = dark ? '#94a3b8' : '#64748b';
+    var bd      = dark ? '#1e293b' : '#e2e8f0';
+    var inputBg = dark ? '#0b1220' : '#f8fafc';
+    var rtl     = $('#rtl').checked;
+    var branding = $('#brandingText').value.trim();
+    var feedback = $( '#lbl_feedback').value.trim() || 'Feedback';
+    var cmtph   = $('#lbl_cmt_ph').value.trim()  || 'Leave a short comment…';
+    var sendLbl = $('#lbl_send').value.trim()    || 'Send comment';
+    var ownerLbl= $('#lbl_owner').value.trim()   || 'Owner login';
+    var pos = {
+      'bottom-right':  'bottom:8px;right:8px;',
+      'bottom-center': 'bottom:8px;left:50%;transform:translateX(-50%);',
+      'bottom-left':   'bottom:8px;left:8px;',
+      'center-right':  'top:50%;right:8px;transform:translateY(-50%);',
+      'center':        'top:50%;left:50%;transform:translate(-50%,-50%);',
+      'center-left':   'top:50%;left:8px;transform:translateY(-50%);',
+      'top-right':     'top:8px;right:8px;',
+      'top-center':    'top:8px;left:50%;transform:translateX(-50%);',
+      'top-left':      'top:8px;left:8px;'
+    }[$('#position').value] || 'bottom:8px;right:8px;';
+    var dir = rtl ? 'direction:rtl;' : '';
+    var rowFlex = rtl ? 'flex-direction:row-reverse;' : '';
+    var panel =
+      '<div style="position:absolute;' + pos + 'width:155px;background:' + bg + ';border:1px solid ' + bd + ';border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.45);overflow:hidden;font-family:system-ui,-apple-system,sans-serif;font-size:9px;color:' + fg + ';' + dir + '">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;' + rowFlex + 'padding:6px 8px;border-bottom:1px solid ' + bd + '">' +
+          '<b style="font-size:9px">' + e(title) + '</b>' +
+          '<span style="color:' + mut + ';font-size:11px;cursor:pointer">✕</span>' +
+        '</div>' +
+        '<div style="padding:4px 8px 0">' +
+          ($('#pub_online').checked ? '<div style="display:flex;justify-content:space-between;' + rowFlex + 'padding:3px 0"><span style="color:' + mut + '">Online now</span><span style="font-size:16px;font-weight:800;color:' + accent + '">1</span></div>' : '') +
+          ($('#pub_visits').checked ? '<div style="display:flex;justify-content:space-between;' + rowFlex + 'padding:3px 0"><span style="color:' + mut + '">Total visits</span><span style="font-weight:700">42</span></div>' : '') +
+        '</div>' +
+        '<div style="font-size:7px;text-transform:uppercase;letter-spacing:.06em;color:' + mut + ';padding:4px 8px 2px">' + e(feedback) + '</div>' +
+        '<div style="display:flex;gap:4px;padding:2px 8px 4px">' +
+          '<div style="flex:1;text-align:center;padding:4px 3px;border-radius:5px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + '">👍 <b>12</b></div>' +
+          '<div style="flex:1;text-align:center;padding:4px 3px;border-radius:5px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + '">👎 <b>2</b></div>' +
+        '</div>' +
+        '<textarea style="display:block;width:calc(100% - 16px);margin:2px 8px;padding:4px;border-radius:5px;border:1px solid ' + bd + ';background:' + inputBg + ';color:' + mut + ';font-size:8px;resize:none;font-family:inherit;" rows="2" readonly placeholder="' + e(cmtph) + '"></textarea>' +
+        '<div style="margin:3px 8px;padding:4px;border-radius:5px;border:1px solid ' + accent + ';background:' + accent + ';color:#04121f;font-size:8px;font-weight:700;text-align:center">' + e(sendLbl) + '</div>' +
+        '<div style="margin:3px 8px 4px;padding:4px;border-radius:5px;border:1px solid ' + bd + ';background:' + (dark?'#1e293b':'#f1f5f9') + ';color:' + fg + ';font-size:8px;text-align:center">' + e(ownerLbl) + '</div>' +
+        (branding ? '<div style="font-size:7px;color:' + mut + ';text-align:center;padding:4px;border-top:1px solid ' + bd + '">' + e(branding) + '</div>' : '') +
+      '</div>';
+    pv.innerHTML = panel;
+  }
+
+  // wire preview updates to every relevant control
+  (function wirePreview(){
+    var ids = ['title','accent','theme','position','collapsed','brandingText','rtl',
+               'pub_online','pub_visits','pub_scenes',
+               'lbl_title','lbl_feedback','lbl_cmt_ph','lbl_send','lbl_owner'];
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', updatePreview);
+    });
+  })();
+
+  var gen = {};   // holds generated artifacts
+  $('#genBtn').addEventListener('click', async function(){
+    var pw = $('#ownerPw').value || '';
+    if (!pw && !confirm('No owner password set.\n\nAnyone who opens the widget will be able to access the full owner stats (visits, devices, referrers, export).\n\nContinue without a password?')) return;
+    function lbl(id, def){ return $(id).value.trim() || def; }
+    var cfg = {
+      endpoint: 'stats.php',
+      tourId: tourIdFrom(),
+      ownerHash: await sha256hex(pw),
+      sceneLabels: T.sceneLabels,
+      publicStats: { online: $('#pub_online').checked, totalVisits: $('#pub_visits').checked, sceneViews: $('#pub_scenes').checked },
+      widget: {
+        enabled:true, position:$('#position').value, theme:$('#theme').value,
+        accent:$('#accent').value, title: lbl('#lbl_title', '') || ($('#title').value||'Tour stats'),
+        startCollapsed: $('#collapsed').value==='true',
+        showBranding: $('#brandingText').value.trim() !== '',
+        brandingText: $('#brandingText').value.trim() || 'stats by @rockbench',
+        rtl: $('#rtl').checked,
+        labels: {
+          feedback:           lbl('#lbl_feedback', 'Feedback'),
+          commentPlaceholder: lbl('#lbl_cmt_ph',   'Leave a short comment…'),
+          sendComment:        lbl('#lbl_send',      'Send comment'),
+          updateComment:      lbl('#lbl_update',    'Update comment'),
+          msgSent:            lbl('#lbl_msg_sent',  '✓ Thank you!'),
+          msgUpdated:         lbl('#lbl_msg_upd',   '✓ Updated!'),
+          ownerLogin:         lbl('#lbl_owner',     'Owner login'),
+          ownerAccess:        lbl('#lbl_owner',     'Owner access'),
+          password:           lbl('#lbl_pw_ph',     'Password'),
+          unlock:             lbl('#lbl_unlock',    'Unlock'),
+          back:               lbl('#lbl_back',      'Back'),
+          lock:               lbl('#lbl_lock',      'Lock'),
+          wrongPassword:      lbl('#lbl_wrong_pw',  'Wrong password.')
+        }
+      }
+    };
+    var header = '/* statrec config baked by VT Stats Builder */\nwindow.STATREC_CONFIG = '+JSON.stringify(cfg,null,2)+';\n\n';
+    gen.js = header + STATREC_SOURCE;
+    gen.html = patchIndex(T.indexText);
+    gen.php = bakePhp(PHP_SOURCE, pw);
+
+    $('#genMsg').innerHTML = '✓ Generated. Upload <b>statrec.js</b>, the patched <b>'+T.indexName+'</b>, and <b>stats.php</b> into your tour folder (replace the old index), then re-upload the tour.';
+    show('#genOut');
+    $('#zipHint').textContent = 'Or use “full tour (.zip)” to get everything re-bundled with the patch applied ('+T.files.length+' files).';
+  });
+
+  // bake the owner password into the stats.php template (function replace = no $ pitfalls)
+  function bakePhp(src, pw){
+    var safe = String(pw).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    return src.replace(/\$OWNER_PASSWORD\s*=\s*'[^']*';/, function(){ return "$OWNER_PASSWORD    = '"+safe+"';"; });
+  }
+
+  function patchIndex(html){
+    var tag = '\n<script src="statrec.js"><\/script>\n';
+    if (/statrec\.js/.test(html)) return html;          // already patched
+    if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, tag+'</body>');
+    return html + tag;
+  }
+
+  function download(name, text, type){
+    var blob = new Blob([text], {type:type||'text/plain'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }
+  $('#dlJs').addEventListener('click', function(){ download('statrec.js', gen.js, 'text/javascript'); });
+  $('#dlHtml').addEventListener('click', function(){ download(T.indexName, gen.html, 'text/html'); });
+  $('#dlPhp').addEventListener('click', function(){ if(gen.php) download('stats.php', gen.php, 'application/x-httpd-php'); });
+
+  $('#dlZip').addEventListener('click', async function(){
+    var btn=this; btn.textContent='Zipping…'; btn.disabled=true;
+    try{
+      var JSZip = await loadJSZip();
+      var zip = new JSZip();
+      for (var i=0;i<T.files.length;i++){
+        var f=T.files[i], rel=relOf(f);
+        var inner = T.rootPrefix && rel.indexOf(T.rootPrefix)===0 ? rel.slice(T.rootPrefix.length) : rel.split('/').slice(1).join('/')||rel;
+        if (/index\.html?$/i.test(inner)) zip.file(inner, gen.html);
+        else zip.file(inner, f);
+      }
+      zip.file('statrec.js', gen.js);
+      zip.file('stats.php', gen.php);
+      var blob = await zip.generateAsync({type:'blob'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='tour-with-stats.zip'; a.click();
+    }catch(e){ alert('Could not build zip ('+e+'). Use the two single-file downloads instead.'); }
+    btn.textContent='⤓ full tour (.zip)'; btn.disabled=false;
+  });
+  function loadJSZip(){
+    return new Promise(function(res,rej){
+      if (window.JSZip) return res(window.JSZip);
+      var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+      s.onload=function(){res(window.JSZip);}; s.onerror=function(){rej(new Error('cdn'));}; document.head.appendChild(s);
+    });
+  }
+
+  /* ---- helpers ---- */
+  function show(sel){ var e=$(sel); e.classList.remove('hidden'); if(e.classList.contains('loaded')) e.style.display='block'; }
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  ensureSources();
+})();
+</script>
+</body>
+</html>
